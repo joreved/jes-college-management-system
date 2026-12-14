@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { User, AttendanceRecord, AttendanceRecheckLog, Notice, EmailLog, AcademicYear, EducationalVideo, SyllabusDocument } from '../../types';
 import { api } from '../../services/api';
 import { YouTubePlayerModal } from '../common/YouTubePlayerModal';
-import { getYouTubeThumbnail, isValidYouTubeUrl, extractYouTubeId } from '../../utils/youtube';
+import { getYouTubeThumbnail, isValidYouTubeUrl, extractYouTubeId, getSafeExternalUrl } from '../../utils/youtube';
 import { OfficialPdfViewer } from '../syllabus/OfficialPdfViewer';
 import collegeLogo from '../../assets/images/college_logo_emblem_1786263185389.jpg';
 import {
@@ -1171,7 +1171,7 @@ export const PrincipalDashboard: React.FC<PrincipalDashboardProps> = ({ principa
                               <span>Watch</span>
                             </button>
                             <a
-                              href={vid.url}
+                              href={getSafeExternalUrl(vid.url)}
                               target="_blank"
                               rel="noreferrer"
                               className="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white rounded-lg transition-colors"

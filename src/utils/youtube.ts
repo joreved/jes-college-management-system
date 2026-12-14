@@ -47,3 +47,18 @@ export function getYouTubeThumbnail(url: string): string {
 export function isValidYouTubeUrl(url: string): boolean {
   return extractYouTubeId(url) !== null;
 }
+
+export function getSafeExternalUrl(url?: string | null): string {
+  if (!url || typeof url !== 'string') return '#';
+  const trimmed = url.trim();
+  if (trimmed.startsWith('/')) return trimmed;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.toString();
+    }
+  } catch {
+    // Invalid URL
+  }
+  return '#';
+}

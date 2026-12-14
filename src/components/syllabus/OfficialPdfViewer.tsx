@@ -23,6 +23,7 @@ import {
   Loader2
 } from 'lucide-react';
 import { SyllabusDocument, AcademicYear, Subject } from '../../types';
+import { api } from '../../services/api';
 import collegeLogo from '../../assets/images/college_logo_emblem_1786263185389.jpg';
 
 // Initialize PDF.js worker
@@ -120,8 +121,11 @@ export const OfficialPdfViewer: React.FC<OfficialPdfViewerProps> = ({
         ? `${window.location.origin}${urlToTry}`
         : urlToTry;
 
+      const token = api.getAuthToken();
       const loadingTask = pdfjsLib.getDocument({
         url: fullUrl,
+        httpHeaders: token ? { Authorization: `Bearer ${token}` } : undefined,
+        withCredentials: true,
         cMapUrl: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/cmaps/',
         cMapPacked: true,
       });
@@ -402,26 +406,25 @@ export const OfficialPdfViewer: React.FC<OfficialPdfViewerProps> = ({
             </button>
           )}
 
-          <a
-            href={downloadUrl}
-            download={document.fileName}
+          <button
+            type="button"
+            onClick={() => void api.openProtectedPdf(downloadUrl, document.fileName, true)}
             className="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-blue-500/20 flex items-center gap-1.5 cursor-pointer"
             title="Download unmodified original PDF"
           >
             <Download className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Download</span> Official PDF
-          </a>
+          </button>
 
-          <a
-            href={document.pdfUrl || `/api/syllabus/pdf/${document.id}`}
-            target="_blank"
-            rel="noreferrer"
+          <button
+            type="button"
+            onClick={() => void api.openProtectedPdf(`/api/syllabus/pdf/${document.id}`, document.fileName, false)}
             className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-semibold border border-slate-700 transition-all flex items-center gap-1.5 cursor-pointer"
             title="Open PDF directly in a new browser window"
           >
             <ExternalLink className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Open in Tab</span>
-          </a>
+          </button>
         </div>
       </div>
 
@@ -634,23 +637,22 @@ export const OfficialPdfViewer: React.FC<OfficialPdfViewerProps> = ({
               <p className="text-xs text-slate-300 leading-relaxed">{pdfLoadError}</p>
             </div>
             <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
-              <a
-                href={pdfSourceUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-blue-500/20 flex items-center gap-1.5"
+              <button
+                type="button"
+                onClick={() => void api.openProtectedPdf(`/api/syllabus/pdf/${document.id}`, document.fileName, false)}
+                className="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-blue-500/20 flex items-center gap-1.5 cursor-pointer"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
                 Open PDF in Tab
-              </a>
-              <a
-                href={downloadUrl}
-                download={document.fileName}
-                className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-semibold border border-slate-700 transition-all flex items-center gap-1.5"
+              </button>
+              <button
+                type="button"
+                onClick={() => void api.openProtectedPdf(downloadUrl, document.fileName, true)}
+                className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-semibold border border-slate-700 transition-all flex items-center gap-1.5 cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" />
                 Download File
-              </a>
+              </button>
             </div>
           </div>
         )}

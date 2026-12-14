@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { firestore } from './firebaseAdmin.js';
+import { hashPassword, verifyPassword } from './auth.js';
 import {
   User,
   AttendanceRecord,
@@ -52,7 +53,8 @@ function removeUndefined(obj: any) {
 export const db = {
   // --- USERS & AUTHENTICATION ---
   async validateUserCredentials(userIdInput: string, passwordAttempt: string): Promise<User | null> {
-    if (!userIdInput || !passwordAttempt) return null;
+    if (typeof userIdInput !== 'string' || typeof passwordAttempt !== 'string') return null;
+    if (!userIdInput.trim() || !passwordAttempt) return null;
     const cleanInput = userIdInput.trim().toUpperCase();
     const cleanInputLower = userIdInput.trim().toLowerCase();
 
@@ -135,18 +137,40 @@ export const db = {
       }
     }
 
-    if (!matchedUserDoc) return null;
+    if (!matchedUserDoc || matchedUserDoc.status === 'INACTIVE') return null;
 
-    // Password verification supporting configured passwords or standard role default passwords
-    const passMatch =
-      matchedUserDoc.passwordHash === passwordAttempt ||
-      matchedUserDoc.password === passwordAttempt ||
-      (matchedUserDoc.role === 'STUDENT' && (passwordAttempt === 'StudentPass@123' || passwordAttempt === 'Student@123')) ||
-      (matchedUserDoc.role === 'TEACHER' && (passwordAttempt === 'TeacherPass@123' || passwordAttempt === 'Teacher@123')) ||
-      (matchedUserDoc.role === 'PRINCIPAL' && (passwordAttempt === 'PrincipalPass@123' || passwordAttempt === 'Principal@123')) ||
-      (matchedUserDoc.role === 'SUPER_ADMIN' && (passwordAttempt === 'AdminPassword@123' || passwordAttempt === 'Admin@123'));
+    const envAdminPasscode = (process.env.ADMIN_ACCESS_PASSCODE || '').trim();
+    const matchesEnvAdminPasscode =
+      matchedUserDoc.role === 'SUPER_ADMIN' &&
+      Boolean(envAdminPasscode) &&
+      passwordAttempt === envAdminPasscode;
 
-    if (!passMatch) return null;
+    const primaryCheck = verifyPassword(passwordAttempt, matchedUserDoc.passwordHash);
+    const legacyCheck =
+      !primaryCheck.valid && typeof matchedUserDoc.password === 'string'
+        ? verifyPassword(passwordAttempt, matchedUserDoc.password)
+        : { valid: false, needsUpgrade: false };
+
+    if (!matchesEnvAdminPasscode && !primaryCheck.valid && !legacyCheck.valid) {
+      return null;
+    }
+
+    // Automatically upgrade legacy plaintext credentials to salted scrypt hashes
+    if ((primaryCheck.needsUpgrade || legacyCheck.needsUpgrade) && matchedUserDoc.id) {
+      try {
+        const upgradedHash = hashPassword(passwordAttempt);
+        await firestore.collection('users').doc(String(matchedUserDoc.id)).set(
+          {
+            ...matchedUserDoc,
+            passwordHash: upgradedHash,
+            password: null,
+            updatedAt: new Date().toISOString()
+          }
+        );
+      } catch (upgradeErr) {
+        console.warn('Password hash upgrade deferred:', upgradeErr);
+      }
+    }
 
     const { passwordHash, password, ...userWithoutPass } = matchedUserDoc;
     return userWithoutPass as User;
@@ -248,7 +272,7 @@ export const db = {
       division: data.division,
       rollNumber: data.rollNumber,
       role: 'STUDENT',
-      passwordHash: data.password,
+      passwordHash: hashPassword(data.password),
       status: 'ACTIVE',
       faceEnrolled: false,
       createdAt: now,
@@ -293,7 +317,7 @@ export const db = {
       email: cleanEmail,
       mobile: data.mobile.trim(),
       role: 'TEACHER',
-      passwordHash: data.password,
+      passwordHash: hashPassword(data.password),
       status: 'ACTIVE',
       faceEnrolled: false,
       createdAt: now,
@@ -309,11 +333,15 @@ export const db = {
   async addUser(userData: any): Promise<User> {
     const now = new Date().toISOString();
     const docId = userData.id || userData.studentId || userData.teacherCode || `USER-${Date.now()}`;
+    const rawPassword = typeof userData.password === 'string' ? userData.password.trim() : '';
+    if (!rawPassword || rawPassword.length < 6) {
+      throw new Error('A password of at least 6 characters is required to create an account.');
+    }
 
     const newDoc = {
       ...userData,
       id: docId,
-      passwordHash: userData.password || userData.passwordHash || 'DefaultPass@123',
+      passwordHash: hashPassword(rawPassword),
       status: userData.status || 'ACTIVE',
       faceEnrolled: userData.faceEnrolled || false,
       createdAt: now,
@@ -332,8 +360,17 @@ export const db = {
     if (!user) throw new Error(`User with ID ${id} not found.`);
 
     const now = new Date().toISOString();
+    const sanitizedUpdates = { ...updates };
+    if (typeof sanitizedUpdates.password === 'string' && sanitizedUpdates.password.trim()) {
+      if (sanitizedUpdates.password.trim().length < 6) {
+        throw new Error('Password must be at least 6 characters long.');
+      }
+      sanitizedUpdates.passwordHash = hashPassword(sanitizedUpdates.password.trim());
+    }
+    delete sanitizedUpdates.password;
+
     const updatedData = {
-      ...updates,
+      ...sanitizedUpdates,
       updatedAt: now
     };
 

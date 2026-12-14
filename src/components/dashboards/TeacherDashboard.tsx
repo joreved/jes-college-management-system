@@ -3,7 +3,7 @@ import { User, AttendanceRecord, AcademicYear, EducationalVideo, Notice, Subject
 import { api } from '../../services/api';
 import { CameraFaceModal } from '../common/CameraFaceModal';
 import { YouTubePlayerModal } from '../common/YouTubePlayerModal';
-import { getYouTubeThumbnail, isValidYouTubeUrl, extractYouTubeId } from '../../utils/youtube';
+import { getYouTubeThumbnail, isValidYouTubeUrl, extractYouTubeId, getSafeExternalUrl } from '../../utils/youtube';
 import { OfficialPdfViewer } from '../syllabus/OfficialPdfViewer';
 import collegeLogo from '../../assets/images/college_logo_emblem_1786263185389.jpg';
 import {
@@ -690,15 +690,14 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ teacher, act
               </div>
 
               {syllabusDocs.map((doc, dIdx) => (
-                <a
+                <button
+                  type="button"
                   key={`tch-syl-doc-${doc.id || dIdx}-${dIdx}`}
-                  href={doc.pdfUrl || '#'}
-                  target="_blank"
-                  rel="noreferrer"
+                  onClick={() => void api.openProtectedPdf(`/api/syllabus/download/${doc.id}`, doc.fileName, true)}
                   className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl transition-all flex items-center gap-2 shadow-md cursor-pointer shrink-0"
                 >
                   <Download className="w-4 h-4" /> Download Official PDF ({doc.fileSize})
-                </a>
+                </button>
               ))}
             </div>
 
@@ -1174,7 +1173,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ teacher, act
                                 <span>Watch</span>
                               </button>
                               <a
-                                href={vid.url}
+                                href={getSafeExternalUrl(vid.url)}
                                 target="_blank"
                                 rel="noreferrer"
                                 className="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white rounded-lg transition-colors"

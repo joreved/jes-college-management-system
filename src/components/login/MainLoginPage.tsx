@@ -14,8 +14,8 @@ interface MainLoginPageProps {
 
 export const MainLoginPage: React.FC<MainLoginPageProps> = ({ onLoginSuccess, collegeName }) => {
   const [selectedRole, setSelectedRole] = useState<UserRole>('STUDENT');
-  const [userIdInput, setUserIdInput] = useState('TY.BSC.IT.8');
-  const [passwordInput, setPasswordInput] = useState('StudentPass@123');
+  const [userIdInput, setUserIdInput] = useState('');
+  const [passwordInput, setPasswordInput] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [loading, setLoading] = useState(false);
@@ -25,26 +25,7 @@ export const MainLoginPage: React.FC<MainLoginPageProps> = ({ onLoginSuccess, co
   const handleRoleSelect = (role: UserRole) => {
     setSelectedRole(role);
     setErrorMsg('');
-
-    // Pre-fill default IDs for fast testing
-    switch (role) {
-      case 'STUDENT':
-        setUserIdInput('TY.BSC.IT.8');
-        setPasswordInput('StudentPass@123');
-        break;
-      case 'TEACHER':
-        setUserIdInput('PROF.PATIL.BSCIT');
-        setPasswordInput('TeacherPass@123');
-        break;
-      case 'PRINCIPAL':
-        setUserIdInput('PRINCIPAL.JES.BSCIT');
-        setPasswordInput('PrincipalPass@123');
-        break;
-      case 'SUPER_ADMIN':
-        setUserIdInput('ADMIN.JES.BSCIT');
-        setPasswordInput('AdminPassword@123');
-        break;
-    }
+    setPasswordInput('');
   };
 
   const handleLoginSubmit = async (e: React.FormEvent) => {
@@ -335,42 +316,12 @@ export const MainLoginPage: React.FC<MainLoginPageProps> = ({ onLoginSuccess, co
               </button>
             </form>
 
-            {/* Quick Demo Credentials Assistant */}
+            {/* Security Notice */}
             <div className="mt-6 pt-5 border-t border-slate-800 text-[11px] text-slate-400">
-              <div className="font-semibold text-slate-300 mb-2 flex items-center justify-between">
-                <span>Quick Test Demo Accounts:</span>
-                <span className="text-[10px] text-blue-400">Click to fill</span>
-              </div>
-              <div className="grid grid-cols-2 gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => { setSelectedRole('STUDENT'); setUserIdInput('TY.BSC.IT.8'); setPasswordInput('StudentPass@123'); }}
-                  className="px-2 py-1.5 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded text-left truncate cursor-pointer"
-                >
-                  🎓 TY Student (8)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => { setSelectedRole('TEACHER'); setUserIdInput('PROF.PATIL.BSCIT'); setPasswordInput('TeacherPass@123'); }}
-                  className="px-2 py-1.5 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded text-left truncate cursor-pointer"
-                >
-                  👨‍🏫 Teacher (Patil)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => { setSelectedRole('PRINCIPAL'); setUserIdInput('PRINCIPAL.JES.BSCIT'); setPasswordInput('PrincipalPass@123'); }}
-                  className="px-2 py-1.5 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded text-left truncate cursor-pointer"
-                >
-                  🏛️ Principal (Mr. Rajput)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => { setSelectedRole('SUPER_ADMIN'); setUserIdInput('ADMIN.JES.BSCIT'); setPasswordInput('AdminPassword@123'); }}
-                  className="px-2 py-1.5 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded text-left truncate cursor-pointer"
-                >
-                  ⚙️ Super Admin
-                </button>
-              </div>
+              <div className="font-semibold text-slate-300 mb-1">Authorized College Portal</div>
+              <p className="text-slate-400 leading-relaxed">
+                Sign in with your assigned User ID or registered email and password. New students and teachers can register above.
+              </p>
             </div>
 
           </div>

@@ -977,61 +977,25 @@ export async function restoreAllSyllabus() {
     try {
       const store = JSON.parse(fs.readFileSync(cmsFilePath, 'utf8'));
 
-      // Ensure student STU-TY-01 has academicYear 'TY B.Sc. IT'
+      // Preserve existing user accounts and hashed credentials without overwriting passwords
       if (Array.isArray(store.users)) {
         store.users = store.users.map((u: any) => {
           if (u.id === 'STU-TY-01') {
-            return {
-              ...u,
-              academicYear: 'TY B.Sc. IT',
-              studentId: 'STU-TY-01',
-              passwordHash: 'Student@123',
-              password: 'StudentPass@123'
-            };
+            return { ...u, academicYear: 'TY B.Sc. IT', studentId: 'STU-TY-01' };
           }
           if (u.id === 'STU-FY-01') {
-            return {
-              ...u,
-              academicYear: 'FY B.Sc. IT',
-              passwordHash: 'Student@123',
-              password: 'StudentPass@123'
-            };
+            return { ...u, academicYear: 'FY B.Sc. IT' };
           }
           if (u.id === 'STU-SY-01') {
-            return {
-              ...u,
-              academicYear: 'SY B.Sc. IT',
-              passwordHash: 'Student@123',
-              password: 'StudentPass@123'
-            };
-          }
-          if (u.id === 'PRN-01') {
-            return {
-              ...u,
-              passwordHash: 'Principal@123',
-              password: 'PrincipalPass@123'
-            };
-          }
-          if (u.id === 'ADMIN-01') {
-            return {
-              ...u,
-              passwordHash: 'Admin@123',
-              password: 'AdminPassword@123'
-            };
-          }
-          if (u.id === 'TCH-01') {
-            return {
-              ...u,
-              passwordHash: 'Teacher@123',
-              password: 'TeacherPass@123'
-            };
+            return { ...u, academicYear: 'SY B.Sc. IT' };
           }
           return u;
         });
 
-        // Also update users in Firestore
+        // Also update academicYear metadata in Firestore without overwriting passwords
         for (const u of store.users) {
-          await firestore.collection('users').doc(u.id).set(u, { merge: true });
+          const { password, passwordHash, ...safeMeta } = u;
+          await firestore.collection('users').doc(u.id).set(safeMeta, { merge: true });
         }
       }
 

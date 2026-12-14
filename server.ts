@@ -10,27 +10,86 @@ import { isWithinCollegeGeofence } from './server/geofence.js';
 import { verifyFaceIdentity } from './server/faceVerification.js';
 import { askBscItAI } from './server/geminiService.js';
 import { storeSyllabusPdf, resolveLocalPdfPath } from './server/firebaseStorage.js';
+import {
+  attachAuthUser,
+  requireAuth,
+  requireRole,
+  signSessionToken,
+  setSessionCookie,
+  clearSessionCookie,
+  type AuthenticatedRequest
+} from './server/auth.js';
 import { UserRole, AcademicYear } from './src/types';
 
 dotenv.config();
+
+const SYLLABUS_STORAGE_ROOT = path.resolve(process.cwd(), 'storage', 'syllabus');
+const ALLOWED_SYLLABUS_REMOTE_HOSTS = new Set([
+  'firebasestorage.googleapis.com',
+  'storage.googleapis.com'
+]);
+
+function isPrivateOrLocalHostname(hostname: string): boolean {
+  const lower = hostname.toLowerCase();
+  if (
+    lower === 'localhost' ||
+    lower === '127.0.0.1' ||
+    lower === '0.0.0.0' ||
+    lower === '::1' ||
+    lower.endsWith('.local') ||
+    lower.endsWith('.internal')
+  ) {
+    return true;
+  }
+  if (/^127\./.test(lower) || /^10\./.test(lower) || /^192\.168\./.test(lower) || /^169\.254\./.test(lower)) {
+    return true;
+  }
+  const match172 = lower.match(/^172\.(\d+)\./);
+  if (match172) {
+    const second = Number(match172[1]);
+    if (second >= 16 && second <= 31) return true;
+  }
+  return false;
+}
+
+function isAllowedRemoteSyllabusUrl(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== 'https:') return false;
+    if (isPrivateOrLocalHostname(parsed.hostname)) return false;
+    return ALLOWED_SYLLABUS_REMOTE_HOSTS.has(parsed.hostname.toLowerCase());
+  } catch {
+    return false;
+  }
+}
+
+function isSafeHttpUrl(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
 
 async function startServer() {
   const app = express();
   const PORT = 3000;
 
+  app.set('trust proxy', 1);
   app.use(express.json({ limit: '10mb' }));
   app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+  app.use(attachAuthUser);
 
   // --- AUTOMATIC FIRESTORE MIGRATION ON BOOT DISABLED ---
   // Connected directly to the populated remote Firestore database.
   // Boot migration is disabled to prevent overwriting or duplicating existing records.
 
   // --- SERVE PDF.JS WORKER FOR IN-BROWSER EMBEDDED PDF CANVAS VIEWER ---
-  app.get('/pdf.worker.min.js', (req, res) => {
+  app.get('/pdf.worker.min.js', (_req, res) => {
     const workerPath = path.join(process.cwd(), 'node_modules', 'pdfjs-dist', 'build', 'pdf.worker.min.js');
     if (fs.existsSync(workerPath)) {
       res.setHeader('Content-Type', 'application/javascript');
-      res.setHeader('Access-Control-Allow-Origin', '*');
       res.sendFile(workerPath);
     } else {
       res.status(404).send('Worker not found');
@@ -51,7 +110,7 @@ async function startServer() {
   app.post('/api/auth/login', async (req, res) => {
     try {
       const { userId, password, expectedRole } = req.body;
-      if (!userId || !password) {
+      if (typeof userId !== 'string' || typeof password !== 'string' || !userId.trim() || !password) {
         return res.status(400).json({ error: 'User ID and password are required.' });
       }
 
@@ -64,31 +123,52 @@ async function startServer() {
         return res.status(403).json({ error: `Access denied. Role mismatch for ${expectedRole}.` });
       }
 
+      const token = signSessionToken(user);
+      setSessionCookie(req, res, token);
+
       await db.logAudit(user.id, user.name, user.role, 'USER_LOGIN', `User ${user.id} logged in successfully as ${user.role}`, req.ip);
 
       return res.json({
         success: true,
-        user
+        user,
+        token
       });
     } catch (err: any) {
       return res.status(400).json({ error: err.message || 'Authentication failed.' });
     }
   });
 
-  // --- LOGOUT ROUTE ---
-  app.post('/api/auth/logout', async (req, res) => {
+  // --- CURRENT SESSION ROUTE ---
+  app.get('/api/auth/me', requireAuth, async (req: AuthenticatedRequest, res) => {
     try {
-      const { userId } = req.body;
-      if (userId) {
+      const user = await db.getUserById(req.authUser!.id);
+      if (!user || user.status === 'INACTIVE') {
+        clearSessionCookie(req, res);
+        return res.status(401).json({ error: 'Session expired. Please sign in again.' });
+      }
+      const token = signSessionToken(user);
+      return res.json({ user, token });
+    } catch {
+      return res.status(401).json({ error: 'Unable to verify session.' });
+    }
+  });
+
+  // --- LOGOUT ROUTE ---
+  app.post('/api/auth/logout', async (req: AuthenticatedRequest, res) => {
+    try {
+      const sessionUserId = req.authUser?.id;
+      if (sessionUserId) {
         try {
-          const user = await db.getUserById(userId);
+          const user = await db.getUserById(sessionUserId);
           if (user) {
             await db.logAudit(user.id, user.name, user.role, 'USER_LOGOUT', `User ${user.id} logged out`, req.ip);
           }
         } catch (e) {}
       }
+      clearSessionCookie(req, res);
       return res.json({ success: true, message: 'Logged out successfully.' });
     } catch (err: any) {
+      clearSessionCookie(req, res);
       return res.json({ success: true, message: 'Logged out.' });
     }
   });
@@ -180,8 +260,8 @@ async function startServer() {
     }
   });
 
-  // --- USER MANAGEMENT ROUTES (Super Admin & Principal) ---
-  app.get('/api/users', async (req, res) => {
+  // --- USER MANAGEMENT ROUTES (Super Admin, Principal & Teacher read) ---
+  app.get('/api/users', requireRole('TEACHER', 'PRINCIPAL', 'SUPER_ADMIN'), async (_req, res) => {
     try {
       const users = await db.getUsers();
       res.json(users);
@@ -190,8 +270,12 @@ async function startServer() {
     }
   });
 
-  app.get('/api/users/:id', async (req, res) => {
+  app.get('/api/users/:id', requireAuth, async (req: AuthenticatedRequest, res) => {
     try {
+      const isPrivileged = ['TEACHER', 'PRINCIPAL', 'SUPER_ADMIN'].includes(req.authUser!.role);
+      if (!isPrivileged && req.authUser!.id !== req.params.id) {
+        return res.status(403).json({ error: 'Access denied.' });
+      }
       const user = await db.getUserById(req.params.id);
       if (!user) return res.status(404).json({ error: 'User not found.' });
       res.json(user);
@@ -200,15 +284,20 @@ async function startServer() {
     }
   });
 
-  app.post('/api/users', async (req, res) => {
+  app.post('/api/users', requireRole('PRINCIPAL', 'SUPER_ADMIN'), async (req: AuthenticatedRequest, res) => {
     try {
-      const { id, studentId, name, role, email, mobile, academicYear, division, rollNumber, teacherCode, password, actorId, actorName, actorRole } = req.body;
-      
+      const { id, studentId, name, role, email, mobile, academicYear, division, rollNumber, teacherCode, password } = req.body;
+      const requestedRole = (role || 'STUDENT') as UserRole;
+
+      if ((requestedRole === 'SUPER_ADMIN' || requestedRole === 'PRINCIPAL') && req.authUser!.role !== 'SUPER_ADMIN') {
+        return res.status(403).json({ error: 'Only Super Admin can create administrative accounts.' });
+      }
+
       const newUser = await db.addUser({
         id: id || studentId,
         studentId,
         name,
-        role,
+        role: requestedRole,
         email,
         mobile,
         academicYear,
@@ -218,9 +307,13 @@ async function startServer() {
         password
       });
 
-      if (actorId) {
-        await db.logAudit(actorId, actorName || 'Admin', actorRole || 'SUPER_ADMIN', 'USER_CREATE', `Created account ${newUser?.id} (${role}) for ${name}`);
-      }
+      await db.logAudit(
+        req.authUser!.id,
+        req.authUser!.name,
+        req.authUser!.role,
+        'USER_CREATE',
+        `Created account ${newUser?.id} (${requestedRole}) for ${name}`
+      );
 
       res.status(201).json(newUser);
     } catch (err: any) {
@@ -228,15 +321,22 @@ async function startServer() {
     }
   });
 
-  app.put('/api/users/:id', async (req, res) => {
+  app.put('/api/users/:id', requireRole('PRINCIPAL', 'SUPER_ADMIN'), async (req: AuthenticatedRequest, res) => {
     try {
       const { actorId, actorName, actorRole, ...updates } = req.body;
+      if ((updates.role === 'SUPER_ADMIN' || updates.role === 'PRINCIPAL') && req.authUser!.role !== 'SUPER_ADMIN') {
+        return res.status(403).json({ error: 'Only Super Admin can assign administrative roles.' });
+      }
       if (updates.rollNumber) updates.rollNumber = parseInt(updates.rollNumber);
       const updatedUser = await db.updateUser(req.params.id, updates);
 
-      if (actorId) {
-        await db.logAudit(actorId, actorName || 'Admin', actorRole || 'SUPER_ADMIN', 'USER_UPDATE', `Updated user details for ${req.params.id}`);
-      }
+      await db.logAudit(
+        req.authUser!.id,
+        req.authUser!.name,
+        req.authUser!.role,
+        'USER_UPDATE',
+        `Updated user details for ${req.params.id}`
+      );
 
       res.json(updatedUser);
     } catch (err: any) {
@@ -244,14 +344,20 @@ async function startServer() {
     }
   });
 
-  app.delete('/api/users/:id', async (req, res) => {
+  app.delete('/api/users/:id', requireRole('PRINCIPAL', 'SUPER_ADMIN'), async (req: AuthenticatedRequest, res) => {
     try {
-      const { actorId, actorName, actorRole } = req.body;
+      if (req.params.id === req.authUser!.id) {
+        return res.status(400).json({ error: 'You cannot delete your own active administrative account.' });
+      }
       const deletedUser = await db.deleteUser(req.params.id);
 
-      if (actorId) {
-        await db.logAudit(actorId, actorName || 'Admin', actorRole || 'SUPER_ADMIN', 'USER_DELETE', `Deleted user account ${req.params.id}`);
-      }
+      await db.logAudit(
+        req.authUser!.id,
+        req.authUser!.name,
+        req.authUser!.role,
+        'USER_DELETE',
+        `Deleted user account ${req.params.id}`
+      );
 
       res.json({ message: `User ${req.params.id} deleted successfully.`, user: deletedUser });
     } catch (err: any) {
@@ -259,14 +365,20 @@ async function startServer() {
     }
   });
 
-  app.put('/api/users/:id/deactivate', async (req, res) => {
+  app.put('/api/users/:id/deactivate', requireRole('PRINCIPAL', 'SUPER_ADMIN'), async (req: AuthenticatedRequest, res) => {
     try {
-      const { actorId, actorName, actorRole } = req.body;
+      if (req.params.id === req.authUser!.id) {
+        return res.status(400).json({ error: 'You cannot deactivate your own active account.' });
+      }
       const deactivatedUser = await db.deactivateUser(req.params.id);
 
-      if (actorId) {
-        await db.logAudit(actorId, actorName || 'Admin', actorRole || 'SUPER_ADMIN', 'USER_DEACTIVATE', `Deactivated user account ${req.params.id} (Historical records preserved)`);
-      }
+      await db.logAudit(
+        req.authUser!.id,
+        req.authUser!.name,
+        req.authUser!.role,
+        'USER_DEACTIVATE',
+        `Deactivated user account ${req.params.id} (Historical records preserved)`
+      );
 
       res.json({ message: `User ${req.params.id} deactivated successfully.`, user: deactivatedUser });
     } catch (err: any) {
@@ -274,14 +386,17 @@ async function startServer() {
     }
   });
 
-  app.put('/api/users/:id/reactivate', async (req, res) => {
+  app.put('/api/users/:id/reactivate', requireRole('PRINCIPAL', 'SUPER_ADMIN'), async (req: AuthenticatedRequest, res) => {
     try {
-      const { actorId, actorName, actorRole } = req.body;
       const reactivatedUser = await db.reactivateUser(req.params.id);
 
-      if (actorId) {
-        await db.logAudit(actorId, actorName || 'Admin', actorRole || 'SUPER_ADMIN', 'USER_REACTIVATE', `Reactivated user account ${req.params.id}`);
-      }
+      await db.logAudit(
+        req.authUser!.id,
+        req.authUser!.name,
+        req.authUser!.role,
+        'USER_REACTIVATE',
+        `Reactivated user account ${req.params.id}`
+      );
 
       res.json({ message: `User ${req.params.id} reactivated successfully.`, user: reactivatedUser });
     } catch (err: any) {
@@ -290,11 +405,12 @@ async function startServer() {
   });
 
   // --- ATTENDANCE SYSTEM ROUTES ---
-  app.get('/api/attendance', async (req, res) => {
+  app.get('/api/attendance', requireAuth, async (req: AuthenticatedRequest, res) => {
     try {
       const { userId, date, academicYear, role } = req.query;
+      const effectiveUserId = req.authUser!.role === 'STUDENT' ? req.authUser!.id : (userId as string);
       const records = await db.getAttendance({
-        userId: userId as string,
+        userId: effectiveUserId,
         date: date as string,
         academicYear: academicYear as AcademicYear,
         role: role as string
@@ -305,14 +421,15 @@ async function startServer() {
     }
   });
 
-  app.post('/api/attendance/mark', async (req, res) => {
+  app.post('/api/attendance/mark', requireAuth, async (req: AuthenticatedRequest, res) => {
     try {
       const { userId, capturedImageData, latitude, longitude } = req.body;
       const settings = await db.getCollegeSettings();
 
-      if (!userId) return res.status(400).json({ error: 'User ID is required.' });
+      const targetUserId = req.authUser!.role === 'STUDENT' ? req.authUser!.id : (userId || req.authUser!.id);
+      if (!targetUserId) return res.status(400).json({ error: 'User ID is required.' });
 
-      const user = await db.getUserById(userId);
+      const user = await db.getUserById(targetUserId);
       if (!user) return res.status(404).json({ error: 'User record not found.' });
 
       // 1. Timezone-aware date and Sunday restriction using Asia/Kolkata timezone (Section 12)
@@ -406,21 +523,27 @@ async function startServer() {
     }
   });
 
-  app.post('/api/attendance/recheck', async (req, res) => {
+  app.post('/api/attendance/recheck', requireRole('TEACHER', 'PRINCIPAL', 'SUPER_ADMIN'), async (req: AuthenticatedRequest, res) => {
     try {
-      const { attendanceId, teacherId, teacherName, newStatus, comments } = req.body;
-      if (!attendanceId || !teacherId || !newStatus || !comments) {
-        return res.status(400).json({ error: 'Attendance ID, Teacher ID, New Status, and comments are required.' });
+      const { attendanceId, newStatus, comments } = req.body;
+      if (!attendanceId || !newStatus || !comments) {
+        return res.status(400).json({ error: 'Attendance ID, New Status, and comments are required.' });
       }
 
-      const result = await db.recheckAttendance(attendanceId, teacherId, teacherName || 'Teacher', newStatus, comments);
+      const result = await db.recheckAttendance(
+        attendanceId,
+        req.authUser!.id,
+        req.authUser!.name,
+        newStatus,
+        comments
+      );
 
       await db.logAudit(
-        teacherId,
-        teacherName || 'Teacher',
-        'TEACHER',
+        req.authUser!.id,
+        req.authUser!.name,
+        req.authUser!.role,
         'ATTENDANCE_RECHECK',
-        `Teacher ${teacherId} updated attendance ${attendanceId} status to ${newStatus}. Note: ${comments}`
+        `Teacher ${req.authUser!.id} updated attendance ${attendanceId} status to ${newStatus}. Note: ${comments}`
       );
 
       res.json({
@@ -433,7 +556,7 @@ async function startServer() {
     }
   });
 
-  app.get('/api/attendance/recheck-logs', async (req, res) => {
+  app.get('/api/attendance/recheck-logs', requireRole('TEACHER', 'PRINCIPAL', 'SUPER_ADMIN'), async (_req, res) => {
     try {
       const logs = await db.getRecheckLogs();
       res.json(logs);
@@ -443,7 +566,7 @@ async function startServer() {
   });
 
   // --- SYLLABUS MODULE ROUTES ---
-  app.get('/api/subjects', async (req, res) => {
+  app.get('/api/subjects', requireAuth, async (req, res) => {
     try {
       const { academicYear, semester } = req.query;
       const subjects = await db.getSubjects({
@@ -456,7 +579,7 @@ async function startServer() {
     }
   });
 
-  app.post('/api/subjects', async (req, res) => {
+  app.post('/api/subjects', requireRole('SUPER_ADMIN', 'PRINCIPAL'), async (req, res) => {
     try {
       const subject = await db.addSubject(req.body);
       res.status(201).json(subject);
@@ -465,7 +588,7 @@ async function startServer() {
     }
   });
 
-  app.put('/api/subjects/:id', async (req, res) => {
+  app.put('/api/subjects/:id', requireRole('SUPER_ADMIN', 'PRINCIPAL'), async (req, res) => {
     try {
       const subject = await db.updateSubject(req.params.id, req.body);
       res.json(subject);
@@ -474,7 +597,7 @@ async function startServer() {
     }
   });
 
-  app.delete('/api/subjects/:id', async (req, res) => {
+  app.delete('/api/subjects/:id', requireRole('SUPER_ADMIN', 'PRINCIPAL'), async (req, res) => {
     try {
       await db.deleteSubject(req.params.id);
       res.json({ success: true });
@@ -483,7 +606,7 @@ async function startServer() {
     }
   });
 
-  app.get('/api/chapters', async (req, res) => {
+  app.get('/api/chapters', requireAuth, async (req, res) => {
     try {
       const { subjectId } = req.query;
       const chapters = await db.getChapters(subjectId as string);
@@ -493,7 +616,7 @@ async function startServer() {
     }
   });
 
-  app.post('/api/chapters', async (req, res) => {
+  app.post('/api/chapters', requireRole('SUPER_ADMIN', 'PRINCIPAL'), async (req, res) => {
     try {
       const chapter = await db.addChapter(req.body);
       res.status(201).json(chapter);
@@ -502,7 +625,7 @@ async function startServer() {
     }
   });
 
-  app.put('/api/chapters/:id', async (req, res) => {
+  app.put('/api/chapters/:id', requireRole('SUPER_ADMIN', 'PRINCIPAL'), async (req, res) => {
     try {
       const chapter = await db.updateChapter(req.params.id, req.body);
       res.json(chapter);
@@ -511,7 +634,7 @@ async function startServer() {
     }
   });
 
-  app.delete('/api/chapters/:id', async (req, res) => {
+  app.delete('/api/chapters/:id', requireRole('SUPER_ADMIN', 'PRINCIPAL'), async (req, res) => {
     try {
       await db.deleteChapter(req.params.id);
       res.json({ success: true });
@@ -520,7 +643,7 @@ async function startServer() {
     }
   });
 
-  app.get('/api/syllabus-versions', async (req, res) => {
+  app.get('/api/syllabus-versions', requireAuth, async (req, res) => {
     try {
       const { academicYear } = req.query;
       const versions = await db.getSyllabusVersions(academicYear as AcademicYear);
@@ -530,7 +653,7 @@ async function startServer() {
     }
   });
 
-  app.post('/api/syllabus-versions', async (req, res) => {
+  app.post('/api/syllabus-versions', requireRole('SUPER_ADMIN', 'PRINCIPAL'), async (req, res) => {
     try {
       const version = await db.addSyllabusVersion(req.body);
       res.status(201).json(version);
@@ -539,7 +662,7 @@ async function startServer() {
     }
   });
 
-  app.post('/api/syllabus-versions/:id/activate', async (req, res) => {
+  app.post('/api/syllabus-versions/:id/activate', requireRole('SUPER_ADMIN', 'PRINCIPAL'), async (req, res) => {
     try {
       const version = await db.activateSyllabusVersion(req.params.id);
       res.json(version);
@@ -566,16 +689,13 @@ async function startServer() {
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `inline; filename="${encodeURIComponent(fileName)}"`);
     res.setHeader('Accept-Ranges', 'bytes');
-    res.setHeader('Cache-Control', 'public, max-age=3600');
-    res.setHeader('Access-Control-Allow-Origin', '*');
-    res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', '*');
+    res.setHeader('Cache-Control', 'private, max-age=3600');
 
     if (range) {
       const parts = range.replace(/bytes=/, "").split("-");
       const start = parseInt(parts[0], 10);
       const end = parts[1] ? parseInt(parts[1], 10) : fileSize - 1;
-      if (start >= fileSize || end >= fileSize) {
+      if (isNaN(start) || isNaN(end) || start < 0 || start >= fileSize || end >= fileSize || end < start) {
         res.setHeader('Content-Range', `bytes */${fileSize}`);
         return res.status(416).end();
       }
@@ -592,14 +712,13 @@ async function startServer() {
     }
   };
 
-  app.get('/api/syllabus-docs', async (req, res) => {
+  app.get('/api/syllabus-docs', requireAuth, async (req: AuthenticatedRequest, res) => {
     try {
       const { academicYear, academicLevel, semester } = req.query;
-      const userRole = req.headers['x-user-role'] as string;
-      const userAcademicYear = req.headers['x-user-academic-year'] as string;
+      const userRole = req.authUser!.role;
+      const userAcademicYear = req.authUser!.academicYear || '';
 
-      // Strict Academic Level Separation for Students:
-      // A student must only see the PDF assigned to their academic level.
+      // Strict Academic Level Separation for Students based on verified session:
       if (userRole === 'STUDENT' && userAcademicYear) {
         const studentLevel = userAcademicYear.startsWith('FY') ? 'FY' : userAcademicYear.startsWith('SY') ? 'SY' : 'TY';
         if (academicLevel && academicLevel !== studentLevel) {
@@ -612,7 +731,6 @@ async function startServer() {
             error: `Access Denied: You are registered in ${userAcademicYear} and cannot access ${academicYear} syllabus documents.`
           });
         }
-        // Force filter to student's level
         const docs = await db.getSyllabusDocs(userAcademicYear as AcademicYear, studentLevel, semester ? Number(semester) : undefined);
         return res.json(docs);
       }
@@ -629,7 +747,7 @@ async function startServer() {
   });
 
   // Upload or replace official syllabus PDF
-  app.post('/api/syllabus-docs/upload', upload.single('pdfFile'), async (req, res) => {
+  app.post('/api/syllabus-docs/upload', requireRole('SUPER_ADMIN', 'PRINCIPAL'), upload.single('pdfFile'), async (req: AuthenticatedRequest, res) => {
     try {
       const {
         academicLevel,
@@ -638,10 +756,7 @@ async function startServer() {
         semester,
         title,
         version,
-        replaceDocId,
-        actorId,
-        actorName,
-        actorRole
+        replaceDocId
       } = req.body;
 
       if (!req.file) {
@@ -665,13 +780,11 @@ async function startServer() {
         return res.status(400).json({ error: 'The uploaded file is not a valid or uncorrupted PDF document.' });
       }
 
-      // Store original PDF in Firebase Storage and local storage
-      const originalFileName = req.file.originalname;
+      const originalFileName = path.basename(req.file.originalname);
       const uploadRes = await storeSyllabusPdf(level, session, originalFileName, req.file.buffer);
 
       let doc;
       if (replaceDocId) {
-        // Replace existing syllabus PDF
         doc = await db.updateSyllabusDoc(replaceDocId, {
           title: title || `Official ${year} SPPU Syllabus`,
           fileName: originalFileName,
@@ -682,18 +795,17 @@ async function startServer() {
           status: 'ACTIVE',
           pageCount,
           uploadDate: new Date().toISOString(),
-          uploadedBy: actorName || 'Super Administrator'
+          uploadedBy: req.authUser!.name
         });
 
         await db.logAudit(
-          actorId || 'ADMIN-0',
-          actorName || 'Super Admin',
-          actorRole || 'SUPER_ADMIN',
+          req.authUser!.id,
+          req.authUser!.name,
+          req.authUser!.role,
           'SYLLABUS_REPLACE',
           `Replaced official syllabus PDF for ${year} (${level}) with ${originalFileName} (${pageCount} pages, ${uploadRes.fileSizeStr})`
         );
       } else {
-        // Create new syllabus document record
         const semesters = level === 'TY' ? [5, 6] : level === 'SY' ? [3, 4] : [1, 2];
         const newDoc = await db.addSyllabusDoc({
           academicYear: year,
@@ -705,13 +817,13 @@ async function startServer() {
           fileName: originalFileName,
           fileSize: uploadRes.fileSizeStr,
           subjectsCount: level === 'TY' ? 12 : level === 'SY' ? 10 : 8,
-          pdfUrl: '', // Will update with proper ID
+          pdfUrl: '',
           storagePath: uploadRes.storagePath,
           university: 'Savitribai Phule Pune University (SPPU)',
           version: version || `Official NEP ${session}`,
           status: 'ACTIVE',
           pageCount,
-          uploadedBy: actorName || 'Super Administrator'
+          uploadedBy: req.authUser!.name
         });
 
         doc = await db.updateSyllabusDoc(newDoc.id, {
@@ -719,9 +831,9 @@ async function startServer() {
         });
 
         await db.logAudit(
-          actorId || 'ADMIN-0',
-          actorName || 'Super Admin',
-          actorRole || 'SUPER_ADMIN',
+          req.authUser!.id,
+          req.authUser!.name,
+          req.authUser!.role,
           'SYLLABUS_UPLOAD',
           `Uploaded official syllabus PDF for ${year} (${level}): ${originalFileName} (${pageCount} pages, ${uploadRes.fileSizeStr})`
         );
@@ -735,17 +847,15 @@ async function startServer() {
   });
 
   // Delete syllabus PDF with audit log
-  app.delete('/api/syllabus-docs/:id', async (req, res) => {
+  app.delete('/api/syllabus-docs/:id', requireRole('SUPER_ADMIN', 'PRINCIPAL'), async (req: AuthenticatedRequest, res) => {
     try {
       const { id } = req.params;
-      const { actorId, actorName, actorRole } = req.body;
 
       const doc = await db.getSyllabusDocById(id);
       if (!doc) {
         return res.status(404).json({ error: 'Syllabus document not found.' });
       }
 
-      // Remove physical file if present
       if (doc.storagePath) {
         const localPath = resolveLocalPdfPath(doc.storagePath);
         if (localPath && fs.existsSync(localPath)) {
@@ -760,9 +870,9 @@ async function startServer() {
       await db.deleteSyllabusDoc(id);
 
       await db.logAudit(
-        actorId || 'ADMIN-0',
-        actorName || 'Super Admin',
-        actorRole || 'SUPER_ADMIN',
+        req.authUser!.id,
+        req.authUser!.name,
+        req.authUser!.role,
         'SYLLABUS_DELETE',
         `Deleted official syllabus PDF: ${doc.title} (${doc.fileName}) for ${doc.academicYear}`
       );
@@ -774,18 +884,17 @@ async function startServer() {
   });
 
   // Stream official PDF by document ID
-  app.get('/api/syllabus/pdf/:id', async (req, res) => {
+  app.get('/api/syllabus/pdf/:id', requireAuth, async (req: AuthenticatedRequest, res) => {
     try {
       const { id } = req.params;
-      const userRole = req.headers['x-user-role'] as string;
-      const userAcademicYear = req.headers['x-user-academic-year'] as string;
+      const userRole = req.authUser!.role;
+      const userAcademicYear = req.authUser!.academicYear || '';
 
       const doc = await db.getSyllabusDocById(id);
       if (!doc) {
         return res.status(404).send('Syllabus document not found in registry.');
       }
 
-      // Security Check: If request is from a student, verify their academic level matches
       if (userRole === 'STUDENT' && userAcademicYear) {
         const studentLevel = userAcademicYear.startsWith('FY') ? 'FY' : userAcademicYear.startsWith('SY') ? 'SY' : 'TY';
         if (doc.academicLevel && doc.academicLevel !== studentLevel) {
@@ -793,7 +902,6 @@ async function startServer() {
         }
       }
 
-      // Try finding the file locally
       const docLevel = doc.academicLevel || (doc.academicYear?.startsWith('FY') ? 'FY' : doc.academicYear?.startsWith('SY') ? 'SY' : 'TY');
       let targetPath = doc.storagePath ? resolveLocalPdfPath(doc.storagePath, docLevel) : null;
       if (!targetPath && doc.fileName) {
@@ -807,24 +915,19 @@ async function startServer() {
         return streamPdfResponse(targetPath, doc.fileName || path.basename(targetPath), req, res);
       }
 
-      // If stored remotely in Firebase Storage and not local, proxy it with CORS headers so that PDF.js doesn't fail
-      if (doc.pdfUrl && doc.pdfUrl.startsWith('http')) {
+      if (doc.pdfUrl && isAllowedRemoteSyllabusUrl(doc.pdfUrl)) {
         try {
           const remoteRes = await fetch(doc.pdfUrl);
           if (remoteRes.ok) {
             res.setHeader('Content-Type', 'application/pdf');
             res.setHeader('Content-Disposition', `inline; filename="${encodeURIComponent(doc.fileName || 'syllabus.pdf')}"`);
-            res.setHeader('Access-Control-Allow-Origin', '*');
-            res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
-            res.setHeader('Access-Control-Allow-Headers', '*');
             res.setHeader('Accept-Ranges', 'bytes');
             const arrayBuf = await remoteRes.arrayBuffer();
             return res.send(Buffer.from(arrayBuf));
           }
         } catch (fetchErr) {
-          console.warn('Proxy fetch failed:', fetchErr);
+          console.warn('Remote syllabus fetch failed');
         }
-        return res.redirect(doc.pdfUrl);
       }
 
       return res.status(404).send(`Official PDF file for '${doc.title}' not found on storage.`);
@@ -833,21 +936,19 @@ async function startServer() {
     }
   });
 
-  // General proxy endpoint for external PDFs to prevent browser CORS failures
-  app.get('/api/syllabus/proxy', async (req, res) => {
+  // Restricted proxy endpoint strictly for allowlisted Firebase Storage syllabus PDFs
+  app.get('/api/syllabus/proxy', requireAuth, async (req, res) => {
     try {
       const url = req.query.url as string;
-      if (!url || !url.startsWith('http')) {
-        return res.status(400).send('Invalid or missing URL parameter.');
+      if (!url || !isAllowedRemoteSyllabusUrl(url)) {
+        return res.status(400).send('Invalid or disallowed syllabus URL.');
       }
       const remoteRes = await fetch(url);
       if (!remoteRes.ok) {
         return res.status(remoteRes.status).send(`Failed to fetch remote PDF: ${remoteRes.statusText}`);
       }
       res.setHeader('Content-Type', 'application/pdf');
-      res.setHeader('Access-Control-Allow-Origin', '*');
-      res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
-      res.setHeader('Cache-Control', 'public, max-age=3600');
+      res.setHeader('Cache-Control', 'private, max-age=3600');
       const arrayBuf = await remoteRes.arrayBuffer();
       res.send(Buffer.from(arrayBuf));
     } catch (err: any) {
@@ -855,12 +956,12 @@ async function startServer() {
     }
   });
 
-  // Stream official PDF by structured folder path
-  app.get('/api/syllabus/file/:level/:session/:filename', (req, res) => {
+  // Stream official PDF by structured folder path with strict path confinement
+  app.get('/api/syllabus/file/:level/:session/:filename', requireAuth, (req: AuthenticatedRequest, res) => {
     try {
       const { level, session, filename } = req.params;
-      const userRole = req.headers['x-user-role'] as string;
-      const userAcademicYear = req.headers['x-user-academic-year'] as string;
+      const userRole = req.authUser!.role;
+      const userAcademicYear = req.authUser!.academicYear || '';
 
       if (userRole === 'STUDENT' && userAcademicYear) {
         const studentLevel = userAcademicYear.startsWith('FY') ? 'FY' : userAcademicYear.startsWith('SY') ? 'SY' : 'TY';
@@ -869,27 +970,29 @@ async function startServer() {
         }
       }
 
-      const filePath = path.join(process.cwd(), 'storage', 'syllabus', level, session, filename);
-      if (!fs.existsSync(filePath)) {
+      const safeFilePath = path.resolve(SYLLABUS_STORAGE_ROOT, level, session, filename);
+      if (!safeFilePath.startsWith(SYLLABUS_STORAGE_ROOT + path.sep)) {
+        return res.status(400).send('Invalid syllabus file path.');
+      }
+      if (!fs.existsSync(safeFilePath) || !fs.statSync(safeFilePath).isFile()) {
         return res.status(404).send('Requested syllabus PDF file was not found.');
       }
-      streamPdfResponse(filePath, filename, req, res);
+      streamPdfResponse(safeFilePath, path.basename(safeFilePath), req, res);
     } catch (err: any) {
       res.status(500).send(`Error accessing file: ${err.message}`);
     }
   });
 
   // Force download of official syllabus PDF
-  app.get('/api/syllabus/download/:id', async (req, res) => {
+  app.get('/api/syllabus/download/:id', requireAuth, async (req: AuthenticatedRequest, res) => {
     try {
       const { id } = req.params;
-      const userRole = req.headers['x-user-role'] as string;
-      const userAcademicYear = req.headers['x-user-academic-year'] as string;
+      const userRole = req.authUser!.role;
+      const userAcademicYear = req.authUser!.academicYear || '';
 
       const doc = await db.getSyllabusDocById(id);
       if (!doc) return res.status(404).send('Document not found');
 
-      // Security Check: If request is from a student, verify their academic level matches
       if (userRole === 'STUDENT' && userAcademicYear) {
         const studentLevel = userAcademicYear.startsWith('FY') ? 'FY' : userAcademicYear.startsWith('SY') ? 'SY' : 'TY';
         if (doc.academicLevel && doc.academicLevel !== studentLevel) {
@@ -897,8 +1000,8 @@ async function startServer() {
         }
       }
 
-      let targetPath = doc.storagePath ? resolveLocalPdfPath(doc.storagePath) : null;
-      if (!targetPath && doc.fileName) targetPath = resolveLocalPdfPath(doc.fileName);
+      let targetPath = doc.storagePath ? resolveLocalPdfPath(doc.storagePath, doc.academicLevel) : null;
+      if (!targetPath && doc.fileName) targetPath = resolveLocalPdfPath(doc.fileName, doc.academicLevel);
 
       if (targetPath && fs.existsSync(targetPath)) {
         res.setHeader('Content-Type', 'application/pdf');
@@ -906,7 +1009,7 @@ async function startServer() {
         return fs.createReadStream(targetPath).pipe(res);
       }
 
-      if (doc.pdfUrl && doc.pdfUrl.startsWith('http')) {
+      if (doc.pdfUrl && isAllowedRemoteSyllabusUrl(doc.pdfUrl)) {
         return res.redirect(doc.pdfUrl);
       }
 
@@ -917,7 +1020,7 @@ async function startServer() {
   });
 
   // --- EDUCATIONAL VIDEOS ROUTES ---
-  app.get('/api/videos', async (req, res) => {
+  app.get('/api/videos', requireAuth, async (req, res) => {
     try {
       const { academicYear } = req.query;
       const videos = await db.getVideos(academicYear as AcademicYear);
@@ -927,21 +1030,24 @@ async function startServer() {
     }
   });
 
-  app.post('/api/videos', async (req, res) => {
+  app.post('/api/videos', requireRole('TEACHER', 'PRINCIPAL', 'SUPER_ADMIN'), async (req: AuthenticatedRequest, res) => {
     try {
-      const { title, description, url, academicYear, subjectName, chapterTitle, addedBy } = req.body;
+      const { title, description, url, academicYear, subjectName, chapterTitle } = req.body;
       if (!title || !url || !academicYear) {
         return res.status(400).json({ error: 'Title, Video URL, and Academic Year are required.' });
+      }
+      if (!isSafeHttpUrl(String(url))) {
+        return res.status(400).json({ error: 'Invalid video URL. Only http/https links are permitted.' });
       }
 
       const video = await db.addVideo({
         title,
         description: description || '',
-        url,
+        url: String(url).trim(),
         academicYear,
         subjectName: subjectName || 'General B.Sc. IT',
         chapterTitle: chapterTitle || 'Core Concepts',
-        addedBy: addedBy || 'Faculty'
+        addedBy: req.authUser!.name
       });
 
       res.status(201).json(video);
@@ -950,7 +1056,7 @@ async function startServer() {
     }
   });
 
-  app.delete('/api/videos/:id', async (req, res) => {
+  app.delete('/api/videos/:id', requireRole('TEACHER', 'PRINCIPAL', 'SUPER_ADMIN'), async (req, res) => {
     try {
       await db.deleteVideo(req.params.id);
       res.json({ message: 'Video removed.' });
@@ -960,7 +1066,7 @@ async function startServer() {
   });
 
   // --- NOTICES & NOTIFICATIONS ROUTES ---
-  app.get('/api/notices', async (req, res) => {
+  app.get('/api/notices', requireAuth, async (req, res) => {
     try {
       const { audience } = req.query;
       const notices = await db.getNotices(audience as string);
@@ -970,11 +1076,14 @@ async function startServer() {
     }
   });
 
-  app.post('/api/notices', async (req, res) => {
+  app.post('/api/notices', requireRole('PRINCIPAL', 'SUPER_ADMIN'), async (req: AuthenticatedRequest, res) => {
     try {
-      const { title, content, imageUrl, targetAudience, publishedBy, publisherRole, actorId } = req.body;
+      const { title, content, imageUrl, targetAudience } = req.body;
       if (!title || !content || !targetAudience) {
         return res.status(400).json({ error: 'Title, content, and target audience are required.' });
+      }
+      if (imageUrl && !isSafeHttpUrl(String(imageUrl))) {
+        return res.status(400).json({ error: 'Invalid image URL. Only http/https links are permitted.' });
       }
 
       const notice = await db.addNotice({
@@ -982,14 +1091,14 @@ async function startServer() {
         content,
         imageUrl,
         targetAudience,
-        publishedBy: publishedBy || 'Principal Office',
-        publisherRole: publisherRole || 'PRINCIPAL'
+        publishedBy: req.authUser!.name,
+        publisherRole: req.authUser!.role
       });
 
       await db.logAudit(
-        actorId || 'PRINCIPAL.JES.BSCIT',
-        publishedBy || 'Principal',
-        publisherRole || 'PRINCIPAL',
+        req.authUser!.id,
+        req.authUser!.name,
+        req.authUser!.role,
         'NOTICE_PUBLISH',
         `Published notice "${title}" to target audience ${targetAudience} (${notice.emailSentCount} emails triggered)`
       );
@@ -1000,20 +1109,17 @@ async function startServer() {
     }
   });
 
-  app.delete('/api/notices/:id', async (req, res) => {
+  app.delete('/api/notices/:id', requireRole('PRINCIPAL', 'SUPER_ADMIN'), async (req: AuthenticatedRequest, res) => {
     try {
-      const { actorId, actorName, actorRole } = req.body || {};
       await db.deleteNotice(req.params.id);
 
-      if (actorId) {
-        await db.logAudit(
-          actorId,
-          actorName || 'Principal',
-          actorRole || 'PRINCIPAL',
-          'NOTICE_DELETE',
-          `Deleted college notice circular (ID: ${req.params.id})`
-        );
-      }
+      await db.logAudit(
+        req.authUser!.id,
+        req.authUser!.name,
+        req.authUser!.role,
+        'NOTICE_DELETE',
+        `Deleted college notice circular (ID: ${req.params.id})`
+      );
 
       res.json({ message: 'Notice deleted successfully' });
     } catch (err: any) {
@@ -1021,17 +1127,16 @@ async function startServer() {
     }
   });
 
-  app.get('/api/notifications', async (req, res) => {
+  app.get('/api/notifications', requireAuth, async (req: AuthenticatedRequest, res) => {
     try {
-      const { userId, role } = req.query;
-      const items = await db.getNotifications(userId as string, role as string);
+      const items = await db.getNotifications(req.authUser!.id, req.authUser!.role);
       res.json(items);
     } catch (err: any) {
       res.status(500).json({ error: err.message });
     }
   });
 
-  app.put('/api/notifications/:id/read', async (req, res) => {
+  app.put('/api/notifications/:id/read', requireAuth, async (req, res) => {
     try {
       await db.markNotificationRead(req.params.id);
       res.json({ success: true });
@@ -1041,19 +1146,28 @@ async function startServer() {
   });
 
   // --- AI STUDY ASSISTANT CHAT ROUTES ---
-  app.get('/api/ai/sessions', async (req, res) => {
+  app.get('/api/ai/sessions', requireAuth, async (req: AuthenticatedRequest, res) => {
     try {
-      const { studentId } = req.query;
-      if (!studentId) return res.status(400).json({ error: 'studentId query parameter is required.' });
-      const sessions = await db.getChatSessions(studentId as string);
+      const requestedId = String(req.query.studentId || req.authUser!.id);
+      const isPrivileged = ['PRINCIPAL', 'SUPER_ADMIN'].includes(req.authUser!.role);
+      const targetStudentId = isPrivileged ? requestedId : req.authUser!.id;
+      const sessions = await db.getChatSessions(targetStudentId);
       res.json(sessions);
     } catch (err: any) {
       res.status(500).json({ error: err.message });
     }
   });
 
-  app.get('/api/ai/sessions/:sessionId/messages', async (req, res) => {
+  app.get('/api/ai/sessions/:sessionId/messages', requireAuth, async (req: AuthenticatedRequest, res) => {
     try {
+      const isPrivileged = ['PRINCIPAL', 'SUPER_ADMIN'].includes(req.authUser!.role);
+      if (!isPrivileged) {
+        const mySessions = await db.getChatSessions(req.authUser!.id);
+        const ownsSession = mySessions.some(s => s.id === req.params.sessionId);
+        if (!ownsSession) {
+          return res.status(403).json({ error: 'Access denied to this chat session.' });
+        }
+      }
       const messages = await db.getChatMessages(req.params.sessionId);
       res.json(messages);
     } catch (err: any) {
@@ -1061,10 +1175,9 @@ async function startServer() {
     }
   });
 
-  app.post('/api/ai/chat', async (req, res) => {
+  app.post('/api/ai/chat', requireAuth, async (req: AuthenticatedRequest, res) => {
     try {
       const {
-        studentId,
         sessionId,
         question,
         implementationYear,
@@ -1078,19 +1191,24 @@ async function startServer() {
         topicName,
         subtopicName
       } = req.body;
-      if (!studentId || !question) {
-        return res.status(400).json({ error: 'studentId and question are required.' });
+      if (!question || typeof question !== 'string') {
+        return res.status(400).json({ error: 'question is required.' });
       }
 
-      const student = await db.getUserById(studentId);
+      const student = await db.getUserById(req.authUser!.id);
       if (!student) {
-        return res.status(404).json({ error: 'Student record not found.' });
+        return res.status(404).json({ error: 'User record not found.' });
       }
 
       const resolvedAcademicYear = academicYear || student.academicYear || 'TY B.Sc. IT';
 
       let activeSessionId = sessionId;
-      if (!activeSessionId) {
+      if (activeSessionId) {
+        const mySessions = await db.getChatSessions(student.id);
+        if (!mySessions.some(s => s.id === activeSessionId)) {
+          return res.status(403).json({ error: 'Access denied to this chat session.' });
+        }
+      } else {
         const titleSnippet = question.length > 30 ? question.substring(0, 30) + '...' : question;
         const newSession = await db.createChatSession(
           student.id,
@@ -1101,7 +1219,6 @@ async function startServer() {
         activeSessionId = newSession.id;
       }
 
-      // Resolve official printed unit scope from Firestore/DB when subject/chapter ID is provided
       let syllabusScopeTopics: string[] | undefined;
       if (subjectId) {
         const chaps = await db.getChapters(subjectId);
@@ -1123,7 +1240,6 @@ async function startServer() {
       ].filter(Boolean);
       const subjectCtx = ctxParts.length > 0 ? ctxParts.join(' → ') : undefined;
 
-      // Save user question
       await db.addChatMessage({
         sessionId: activeSessionId,
         sender: 'STUDENT',
@@ -1131,7 +1247,6 @@ async function startServer() {
         subjectContext: subjectCtx
       });
 
-      // Query Gemini AI with detailed 7-level SPPU syllabus context
       const aiAnswer = await askBscItAI({
         studentId: student.id,
         studentName: student.name,
@@ -1147,7 +1262,6 @@ async function startServer() {
         question
       });
 
-      // Save AI answer
       const savedAiMsg = await db.addChatMessage({
         sessionId: activeSessionId,
         sender: 'AI',
@@ -1174,7 +1288,7 @@ async function startServer() {
   });
 
   // --- COLLEGE SETTINGS & AUDIT LOGS ---
-  app.get('/api/settings', async (req, res) => {
+  app.get('/api/settings', async (_req, res) => {
     try {
       const settings = await db.getCollegeSettings();
       res.json(settings);
@@ -1183,14 +1297,18 @@ async function startServer() {
     }
   });
 
-  app.put('/api/settings', async (req, res) => {
+  app.put('/api/settings', requireRole('SUPER_ADMIN', 'PRINCIPAL'), async (req: AuthenticatedRequest, res) => {
     try {
       const { actorId, actorName, actorRole, ...updates } = req.body;
       const updatedSettings = await db.updateCollegeSettings(updates);
 
-      if (actorId) {
-        await db.logAudit(actorId, actorName || 'Admin', actorRole || 'SUPER_ADMIN', 'SETTINGS_UPDATE', `Updated college system settings & parameters.`);
-      }
+      await db.logAudit(
+        req.authUser!.id,
+        req.authUser!.name,
+        req.authUser!.role,
+        'SETTINGS_UPDATE',
+        `Updated college system settings & parameters.`
+      );
 
       res.json(updatedSettings);
     } catch (err: any) {
@@ -1198,7 +1316,7 @@ async function startServer() {
     }
   });
 
-  app.get('/api/audit-logs', async (req, res) => {
+  app.get('/api/audit-logs', requireRole('SUPER_ADMIN', 'PRINCIPAL'), async (_req, res) => {
     try {
       const logs = await db.getAuditLogs();
       res.json(logs);
@@ -1207,7 +1325,7 @@ async function startServer() {
     }
   });
 
-  app.get('/api/email-logs', async (req, res) => {
+  app.get('/api/email-logs', requireRole('SUPER_ADMIN', 'PRINCIPAL'), async (_req, res) => {
     try {
       const logs = await db.getEmailLogs();
       res.json(logs);

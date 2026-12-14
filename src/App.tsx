@@ -15,16 +15,14 @@ export function App() {
   const [collegeName, setCollegeName] = useState('J.E.S. Shankarrao Butte Patil (B.Sc. IT College)');
 
   useEffect(() => {
-    // Check if logged in user is cached in localStorage
-    const savedUserStr = localStorage.getItem('jes_cms_user');
-    if (savedUserStr) {
-      try {
-        const savedUser = JSON.parse(savedUserStr);
-        setCurrentUser(savedUser);
-      } catch (err) {
-        console.error('Failed to parse saved session:', err);
-      }
-    }
+    // Restore active authenticated session from server-verified HttpOnly cookie
+    api.getSession()
+      .then(user => {
+        if (user) {
+          setCurrentUser(user);
+        }
+      })
+      .catch(() => {});
 
     // Load college settings
     api.getSettings().then(s => {
@@ -37,13 +35,11 @@ export function App() {
   const handleLoginSuccess = (user: User) => {
     setCurrentUser(user);
     setActiveTab('dashboard');
-    localStorage.setItem('jes_cms_user', JSON.stringify(user));
   };
 
   const handleLogout = async () => {
     const userIdToLog = currentUser?.id;
     setCurrentUser(null);
-    localStorage.removeItem('jes_cms_user');
     if (userIdToLog) {
       void api.logout(userIdToLog).catch(() => {});
     }

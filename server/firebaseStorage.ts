@@ -11,8 +11,33 @@ if (fs.existsSync(configPath)) {
   }
 }
 
-const storageBucket = firebaseConfig.storageBucket || `${firebaseConfig.projectId || 'gen-lang-client-0117094064'}.firebasestorage.app`;
-const apiKey = firebaseConfig.apiKey || '';
+function cleanConfigValue(val?: string | null): string {
+  const trimmed = (val || '').trim();
+  if (!trimmed || /^(YOUR_|MY_|REPLACE_)/i.test(trimmed)) return '';
+  return trimmed;
+}
+
+const projectId =
+  cleanConfigValue(process.env.FIREBASE_PROJECT_ID) ||
+  cleanConfigValue(firebaseConfig.projectId) ||
+  'generated-bonsai-6f6jr';
+
+const storageBucket =
+  cleanConfigValue(process.env.FIREBASE_STORAGE_BUCKET) ||
+  cleanConfigValue(firebaseConfig.storageBucket) ||
+  `${projectId}.firebasestorage.app`;
+
+const apiKey =
+  cleanConfigValue(process.env.FIREBASE_API_KEY) ||
+  cleanConfigValue(firebaseConfig.apiKey);
+
+const STORAGE_BASE_DIR = path.resolve(process.cwd(), 'storage');
+const SYLLABUS_BASE_DIR = path.resolve(STORAGE_BASE_DIR, 'syllabus');
+
+function isPathInsideBase(targetPath: string, baseDir: string): boolean {
+  const resolved = path.resolve(targetPath);
+  return resolved === baseDir || resolved.startsWith(baseDir + path.sep);
+}
 
 export interface UploadResult {
   storagePath: string;
@@ -33,15 +58,21 @@ export async function storeSyllabusPdf(
   fileName: string,
   fileBuffer: Buffer
 ): Promise<UploadResult> {
-  // Normalize parameters
+  const safeLevel: 'FY' | 'SY' | 'TY' = level === 'FY' ? 'FY' : level === 'SY' ? 'SY' : 'TY';
   const safeSession = (academicYearSession || '2025-2026').replace(/[^a-zA-Z0-9_-]/g, '_');
-  const safeFileName = path.basename(fileName);
-  const structuredStoragePath = `syllabus/${level}/${safeSession}/${safeFileName}`;
+  const safeFileName = path.basename(fileName).replace(/[^a-zA-Z0-9._()\-\s]/g, '_');
+  const structuredStoragePath = `syllabus/${safeLevel}/${safeSession}/${safeFileName}`;
 
-  // 1. Save local physical file in storage/ directory
-  const localTargetDir = path.join(process.cwd(), 'storage', 'syllabus', level, safeSession);
+  // 1. Save local physical file in storage/syllabus directory with strict confinement
+  const localTargetDir = path.resolve(SYLLABUS_BASE_DIR, safeLevel, safeSession);
+  if (!isPathInsideBase(localTargetDir, SYLLABUS_BASE_DIR)) {
+    throw new Error('Invalid storage target directory.');
+  }
   fs.mkdirSync(localTargetDir, { recursive: true });
-  const localFilePath = path.join(localTargetDir, safeFileName);
+  const localFilePath = path.resolve(localTargetDir, safeFileName);
+  if (!isPathInsideBase(localFilePath, localTargetDir)) {
+    throw new Error('Invalid syllabus filename.');
+  }
   fs.writeFileSync(localFilePath, fileBuffer);
 
   const fileSizeBytes = fileBuffer.length;
@@ -49,13 +80,13 @@ export async function storeSyllabusPdf(
     ? `${(fileSizeBytes / (1024 * 1024)).toFixed(2)} MB`
     : `${(fileSizeBytes / 1024).toFixed(1)} KB`;
 
-  let pdfUrl = `/api/syllabus/file/${level}/${safeSession}/${encodeURIComponent(safeFileName)}`;
+  let pdfUrl = `/api/syllabus/file/${safeLevel}/${safeSession}/${encodeURIComponent(safeFileName)}`;
   let isFirebaseRemote = false;
 
-  // 2. Attempt direct upload to Firebase Storage REST API
+  // 2. Attempt direct upload to Firebase Storage REST API when configured
   try {
     if (storageBucket && apiKey) {
-      const uploadEndpoint = `https://firebasestorage.googleapis.com/v0/b/${storageBucket}/o?uploadType=media&name=${encodeURIComponent(structuredStoragePath)}&key=${apiKey}`;
+      const uploadEndpoint = `https://firebasestorage.googleapis.com/v0/b/${storageBucket}/o?uploadType=media&name=${encodeURIComponent(structuredStoragePath)}&key=${encodeURIComponent(apiKey)}`;
       const fbRes = await fetch(uploadEndpoint, {
         method: 'POST',
         headers: {
@@ -75,11 +106,11 @@ export async function storeSyllabusPdf(
         isFirebaseRemote = true;
         console.log(`[Firebase Storage] Uploaded official syllabus PDF to: ${structuredStoragePath}`);
       } else {
-        console.warn(`[Firebase Storage] REST upload returned status ${fbRes.status}. Using high-performance streaming route.`);
+        console.warn(`[Firebase Storage] REST upload returned status ${fbRes.status}. Using local storage stream.`);
       }
     }
   } catch (err) {
-    console.warn('[Firebase Storage] REST upload error, proceeding with verified local storage:', err);
+    console.warn('[Firebase Storage] REST upload error, proceeding with verified local storage');
   }
 
   return {
@@ -92,28 +123,29 @@ export async function storeSyllabusPdf(
 }
 
 /**
- * Resolves local filesystem path for a syllabus PDF
+ * Resolves local filesystem path for a syllabus PDF strictly inside storage/syllabus
  */
 export function resolveLocalPdfPath(storagePath: string, levelHint?: string): string | null {
   if (storagePath) {
-    // If absolute path
-    if (fs.existsSync(storagePath)) return storagePath;
+    // Check path relative to storage/ and storage/syllabus/ with strict confinement
+    const candidate1 = path.resolve(STORAGE_BASE_DIR, storagePath);
+    if (isPathInsideBase(candidate1, SYLLABUS_BASE_DIR) && fs.existsSync(candidate1) && fs.statSync(candidate1).isFile()) {
+      return candidate1;
+    }
 
-    // If storage path starts with syllabus/ or storage/
-    const candidate1 = path.join(process.cwd(), 'storage', storagePath);
-    if (fs.existsSync(candidate1)) return candidate1;
+    const candidate2 = path.resolve(process.cwd(), storagePath);
+    if (isPathInsideBase(candidate2, SYLLABUS_BASE_DIR) && fs.existsSync(candidate2) && fs.statSync(candidate2).isFile()) {
+      return candidate2;
+    }
 
-    const candidate2 = path.join(process.cwd(), storagePath);
-    if (fs.existsSync(candidate2)) return candidate2;
-
-    // Search by basename in storage/syllabus
+    // Search by basename strictly inside storage/syllabus
     const baseName = path.basename(storagePath);
-    const searchDir = path.join(process.cwd(), 'storage', 'syllabus');
-    if (fs.existsSync(searchDir)) {
+    if (baseName && fs.existsSync(SYLLABUS_BASE_DIR)) {
       const findFile = (dir: string): string | null => {
         const entries = fs.readdirSync(dir, { withFileTypes: true });
         for (const entry of entries) {
-          const full = path.join(dir, entry.name);
+          const full = path.resolve(dir, entry.name);
+          if (!isPathInsideBase(full, SYLLABUS_BASE_DIR)) continue;
           if (entry.isDirectory()) {
             const res = findFile(full);
             if (res) return res;
@@ -123,22 +155,23 @@ export function resolveLocalPdfPath(storagePath: string, levelHint?: string): st
         }
         return null;
       };
-      const found = findFile(searchDir);
+      const found = findFile(SYLLABUS_BASE_DIR);
       if (found) return found;
     }
   }
 
-  // Fallback search by academic level (TY, SY, FY) in storage/syllabus
+  // Fallback search by academic level (TY, SY, FY) strictly inside storage/syllabus
   const normalizedLevel = (levelHint || (storagePath ? (storagePath.includes('TY') ? 'TY' : storagePath.includes('SY') ? 'SY' : storagePath.includes('FY') ? 'FY' : '') : '')).toUpperCase();
   const targetLevel = normalizedLevel.startsWith('TY') ? 'TY' : normalizedLevel.startsWith('SY') ? 'SY' : normalizedLevel.startsWith('FY') ? 'FY' : null;
 
   if (targetLevel) {
-    const levelDir = path.join(process.cwd(), 'storage', 'syllabus', targetLevel);
-    if (fs.existsSync(levelDir)) {
+    const levelDir = path.resolve(SYLLABUS_BASE_DIR, targetLevel);
+    if (isPathInsideBase(levelDir, SYLLABUS_BASE_DIR) && fs.existsSync(levelDir)) {
       const findAnyPdf = (dir: string): string | null => {
         const entries = fs.readdirSync(dir, { withFileTypes: true });
         for (const entry of entries) {
-          const full = path.join(dir, entry.name);
+          const full = path.resolve(dir, entry.name);
+          if (!isPathInsideBase(full, SYLLABUS_BASE_DIR)) continue;
           if (entry.isDirectory()) {
             const res = findAnyPdf(full);
             if (res) return res;

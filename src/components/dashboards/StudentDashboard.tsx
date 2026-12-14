@@ -4,6 +4,7 @@ import { api } from '../../services/api';
 import { CameraFaceModal } from '../common/CameraFaceModal';
 import { AIStudyAssistant } from '../ai/AIStudyAssistant';
 import { OfficialPdfViewer } from '../syllabus/OfficialPdfViewer';
+import { getSafeExternalUrl } from '../../utils/youtube';
 import collegeLogo from '../../assets/images/college_logo_emblem_1786263185389.jpg';
 import {
   CheckSquare,
@@ -462,7 +463,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ student, act
                     <h4 className="font-bold text-slate-100 text-sm">{vid.title}</h4>
                     <p className="text-xs text-slate-400 leading-relaxed">{vid.description}</p>
                     <a
-                      href={vid.url}
+                      href={getSafeExternalUrl(vid.url)}
                       target="_blank"
                       rel="noreferrer"
                       className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-400 hover:text-blue-300 pt-2"

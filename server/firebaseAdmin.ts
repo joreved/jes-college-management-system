@@ -12,22 +12,35 @@ if (fs.existsSync(configPath)) {
   }
 }
 
-let databaseId = firebaseConfig.firestoreDatabaseId;
+function cleanConfigValue(val?: string | null): string {
+  const trimmed = (val || '').trim();
+  if (!trimmed || /^(YOUR_|MY_|REPLACE_)/i.test(trimmed)) return '';
+  return trimmed;
+}
+
+let databaseId = cleanConfigValue(process.env.FIRESTORE_DATABASE_ID);
 if (!databaseId || databaseId === 'default') {
-  if (process.env.FIRESTORE_DATABASE_ID && process.env.FIRESTORE_DATABASE_ID !== 'default') {
-    databaseId = process.env.FIRESTORE_DATABASE_ID;
+  const cfgDb = cleanConfigValue(firebaseConfig.firestoreDatabaseId);
+  if (cfgDb && cfgDb !== 'default') {
+    databaseId = cfgDb;
   }
 }
 if (!databaseId || databaseId === 'default') {
   databaseId = 'ai-studio-1440ec08-7f2c-47e6-9a66-3767b4b91f7d';
 }
 
-const projectId = firebaseConfig.projectId || process.env.FIREBASE_PROJECT_ID || 'generated-bonsai-6f6jr';
-const apiKey = firebaseConfig.apiKey;
+const projectId =
+  cleanConfigValue(process.env.FIREBASE_PROJECT_ID) ||
+  cleanConfigValue(firebaseConfig.projectId) ||
+  'generated-bonsai-6f6jr';
+
+const apiKey =
+  cleanConfigValue(process.env.FIREBASE_API_KEY) ||
+  cleanConfigValue(firebaseConfig.apiKey);
 
 const baseUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/${databaseId}/documents`;
 const runQueryUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/${databaseId}/documents:runQuery`;
-const keyQuery = apiKey ? `?key=${apiKey}` : '';
+const keyQuery = apiKey ? `?key=${encodeURIComponent(apiKey)}` : '';
 
 function parseValue(v: any): any {
   if (!v) return null;

@@ -35,12 +35,17 @@ async function testVerification() {
   console.log('✓ SY docs count:', syDocs.length, syDocs.map(d => d.fileName));
   console.log('✓ TY docs count:', tyDocs.length, tyDocs.map(d => d.fileName));
 
-  console.log('\n=== VERIFICATION 4: User Credentials (admin & principal) ===');
-  const admin = await db.validateUserCredentials('ADMIN.JES.BSCIT', 'AdminPassword@123');
-  console.log('✓ Admin login:', admin ? `${admin.name} (${admin.role})` : 'FAILED');
+  console.log('\n=== VERIFICATION 4: User Accounts Registry ===');
+  const adminAccount = await db.getUserById('ADMIN.JES.BSCIT');
+  console.log('✓ Admin account record:', adminAccount ? `${adminAccount.name} (${adminAccount.role})` : 'MISSING');
 
-  const principal = await db.validateUserCredentials('PRINCIPAL.JES.BSCIT', 'PrincipalPass@123');
-  console.log('✓ Principal login:', principal ? `${principal.name} (${principal.role})` : 'FAILED');
+  const principalAccount = await db.getUserById('PRINCIPAL.JES.BSCIT');
+  console.log('✓ Principal account record:', principalAccount ? `${principalAccount.name} (${principalAccount.role})` : 'MISSING');
+
+  if (process.env.TEST_ADMIN_PASSWORD) {
+    const admin = await db.validateUserCredentials('ADMIN.JES.BSCIT', process.env.TEST_ADMIN_PASSWORD);
+    console.log('✓ Admin login:', admin ? `${admin.name} (${admin.role})` : 'FAILED');
+  }
 
   console.log('\n=== ALL VERIFICATIONS PASSED SUCCESSFULLY ===');
 }

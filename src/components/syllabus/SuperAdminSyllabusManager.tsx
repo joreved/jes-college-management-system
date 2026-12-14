@@ -558,14 +558,14 @@ export const SuperAdminSyllabusManager: React.FC<SuperAdminSyllabusManagerProps>
                           >
                             <Eye className="w-3.5 h-3.5 text-blue-400" />
                           </button>
-                          <a
-                            href={`/api/syllabus/download/${doc.id}`}
-                            download={doc.fileName}
+                          <button
+                            type="button"
+                            onClick={() => void api.openProtectedPdf(`/api/syllabus/download/${doc.id}`, doc.fileName, true)}
                             className="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg transition-all cursor-pointer"
                             title="Download original file"
                           >
                             <Download className="w-3.5 h-3.5" />
-                          </a>
+                          </button>
                           <button
                             onClick={() => openUploadModal(level, doc)}
                             className="p-1.5 bg-blue-600/10 hover:bg-blue-600/20 text-blue-400 rounded-lg transition-all cursor-pointer"

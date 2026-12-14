@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { User, CollegeSettings, AuditLog, UserRole, AcademicYear, Subject, Chapter, EducationalVideo } from '../../types';
 import { api } from '../../services/api';
 import { YouTubePlayerModal } from '../common/YouTubePlayerModal';
-import { getYouTubeThumbnail, isValidYouTubeUrl, extractYouTubeId } from '../../utils/youtube';
+import { getYouTubeThumbnail, isValidYouTubeUrl, extractYouTubeId, getSafeExternalUrl } from '../../utils/youtube';
 import { SuperAdminSyllabusManager } from '../syllabus/SuperAdminSyllabusManager';
 import collegeLogo from '../../assets/images/college_logo_emblem_1786263185389.jpg';
 import {
@@ -62,7 +62,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ admin, activeTab
   const [newUserMobile, setNewUserMobile] = useState('');
   const [newUserYear, setNewUserYear] = useState<AcademicYear>('TY B.Sc. IT');
   const [newUserRoll, setNewUserRoll] = useState('');
-  const [newUserPassword, setNewUserPassword] = useState('DefaultPass@123');
+  const [newUserPassword, setNewUserPassword] = useState('');
 
   // Student Management Filter & Modal State
   const [studentSearchQuery, setStudentSearchQuery] = useState('');
@@ -77,7 +77,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ admin, activeTab
   const [addStudentYear, setAddStudentYear] = useState<AcademicYear>('FY B.Sc. IT');
   const [addStudentDivision, setAddStudentDivision] = useState('A');
   const [addStudentRoll, setAddStudentRoll] = useState('');
-  const [addStudentPassword, setAddStudentPassword] = useState('StudentPass@123');
+  const [addStudentPassword, setAddStudentPassword] = useState('');
 
   const [editingStudent, setEditingStudent] = useState<User | null>(null);
   const [editStudentName, setEditStudentName] = useState('');
@@ -353,8 +353,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ admin, activeTab
 
   const handleCreateUser = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newUserId || !newUserName || !newUserEmail) {
-      setErrorMsg('User ID, Name, and Email are required.');
+    if (!newUserId || !newUserName || !newUserEmail || newUserPassword.trim().length < 6) {
+      setErrorMsg('User ID, Name, Email, and a Password (at least 6 characters) are required.');
       return;
     }
 
@@ -368,7 +368,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ admin, activeTab
           mobile: newUserMobile,
           academicYear: newUserRole === 'STUDENT' ? newUserYear : undefined,
           rollNumber: newUserRoll ? parseInt(newUserRoll) : undefined,
-          password: newUserPassword
+          password: newUserPassword.trim()
         },
         { id: admin.id, name: admin.name, role: admin.role }
       );
@@ -379,6 +379,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ admin, activeTab
       setNewUserName('');
       setNewUserEmail('');
       setNewUserMobile('');
+      setNewUserPassword('');
       await loadAdminData();
     } catch (err: any) {
       setErrorMsg(err.message);
@@ -391,8 +392,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ admin, activeTab
     setMsg('');
     setErrorMsg('');
 
-    if (!addStudentName || !addStudentEmail || !addStudentPRN || !addStudentRoll) {
-      setErrorMsg('Full Name, Email, Student ID / PRN, and Roll Number are required.');
+    if (!addStudentName || !addStudentEmail || !addStudentPRN || !addStudentRoll || addStudentPassword.trim().length < 6) {
+      setErrorMsg('Full Name, Email, Student ID / PRN, Roll Number, and a Password (at least 6 characters) are required.');
       return;
     }
 
@@ -402,8 +403,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ admin, activeTab
         email: addStudentEmail.trim(),
         mobile: addStudentMobile.trim(),
         studentId: addStudentPRN.trim().toUpperCase(),
-        password: addStudentPassword || 'StudentPass@123',
-        confirmPassword: addStudentPassword || 'StudentPass@123',
+        password: addStudentPassword.trim(),
+        confirmPassword: addStudentPassword.trim(),
         academicYear: addStudentYear,
         division: addStudentDivision.trim().toUpperCase(),
         rollNumber: parseInt(addStudentRoll)
@@ -416,6 +417,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ admin, activeTab
       setAddStudentMobile('');
       setAddStudentPRN('');
       setAddStudentRoll('');
+      setAddStudentPassword('');
       await loadAdminData();
     } catch (err: any) {
       setErrorMsg(err.message || 'Failed to add student.');
@@ -1562,7 +1564,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ admin, activeTab
                               <span>Watch</span>
                             </button>
                             <a
-                              href={vid.url}
+                              href={getSafeExternalUrl(vid.url)}
                               target="_blank"
                               rel="noreferrer"
                               className="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white rounded-lg transition-colors"
@@ -2044,10 +2046,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ admin, activeTab
               <div>
                 <label className="block text-slate-300 font-semibold mb-1">Password *</label>
                 <input
-                  type="text"
+                  type="password"
                   required
+                  minLength={6}
                   value={newUserPassword}
                   onChange={e => setNewUserPassword(e.target.value)}
+                  placeholder="Enter password (min 6 chars)"
                   className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-white focus:border-purple-500 focus:outline-none font-mono"
                 />
               </div>
@@ -2290,11 +2294,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ admin, activeTab
               <div>
                 <label className="block text-slate-300 font-semibold mb-1">Password *</label>
                 <input
-                  type="text"
+                  type="password"
                   required
+                  minLength={6}
                   value={addStudentPassword}
                   onChange={e => setAddStudentPassword(e.target.value)}
-                  placeholder="Password"
+                  placeholder="Enter password (min 6 chars)"
                   className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-white focus:border-blue-500 focus:outline-none"
                 />
               </div>

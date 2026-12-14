@@ -20,6 +20,22 @@ import {
 
 const API_BASE = '/api';
 
+// In-memory session token only (never persisted in localStorage or sessionStorage)
+let inMemoryAuthToken: string | null = null;
+
+function apiFetch(input: string, init: RequestInit = {}): Promise<Response> {
+  const headers = new Headers(init.headers || {});
+  headers.set('X-Requested-With', 'XMLHttpRequest');
+  if (inMemoryAuthToken && !headers.has('Authorization')) {
+    headers.set('Authorization', `Bearer ${inMemoryAuthToken}`);
+  }
+  return fetch(input, {
+    ...init,
+    headers,
+    credentials: 'include'
+  });
+}
+
 async function handleResponse<T>(res: Response): Promise<T> {
   const text = await res.text();
   const isHtmlResponse = /<!doctype\s+html|<html[\s>]/i.test(text || '');
@@ -46,14 +62,36 @@ async function handleResponse<T>(res: Response): Promise<T> {
 }
 
 export const api = {
+  getAuthToken(): string | null {
+    return inMemoryAuthToken;
+  },
+
+  setAuthToken(token: string | null) {
+    inMemoryAuthToken = token;
+  },
+
   // Auth
+  async getSession() {
+    const res = await apiFetch(`${API_BASE}/auth/me`);
+    if (!res.ok) return null;
+    const data = await handleResponse<{ user: User; token?: string }>(res);
+    if (data?.token) {
+      inMemoryAuthToken = data.token;
+    }
+    return data.user;
+  },
+
   async login(userId: string, password: string, expectedRole?: UserRole) {
-    const res = await fetch(`${API_BASE}/auth/login`, {
+    const res = await apiFetch(`${API_BASE}/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ userId, password, expectedRole })
     });
-    return handleResponse<{ success: boolean; user: User }>(res);
+    const data = await handleResponse<{ success: boolean; user: User; token?: string }>(res);
+    if (data?.token) {
+      inMemoryAuthToken = data.token;
+    }
+    return data;
   },
 
   async registerStudent(data: {
@@ -67,7 +105,7 @@ export const api = {
     division: string;
     rollNumber: number;
   }) {
-    const res = await fetch(`${API_BASE}/auth/register-student`, {
+    const res = await apiFetch(`${API_BASE}/auth/register-student`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data)
@@ -83,7 +121,7 @@ export const api = {
     password: string;
     confirmPassword: string;
   }) {
-    const res = await fetch(`${API_BASE}/auth/register-teacher`, {
+    const res = await apiFetch(`${API_BASE}/auth/register-teacher`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data)
@@ -93,29 +131,52 @@ export const api = {
 
   async logout(userId: string) {
     try {
-      const res = await fetch(`${API_BASE}/auth/logout`, {
+      const res = await apiFetch(`${API_BASE}/auth/logout`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ userId }),
         keepalive: true
       });
+      inMemoryAuthToken = null;
       if (!res.ok) {
         return { success: true };
       }
       return await handleResponse<{ success: boolean }>(res);
     } catch {
+      inMemoryAuthToken = null;
       return { success: true };
     }
   },
 
+  async openProtectedPdf(url: string, fileName?: string, download = false) {
+    const res = await apiFetch(url);
+    if (!res.ok) {
+      throw new Error(`Unable to fetch PDF (${res.status}).`);
+    }
+    const blob = await res.blob();
+    const objectUrl = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = objectUrl;
+    if (download) {
+      link.download = fileName || 'official-syllabus.pdf';
+    } else {
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+    }
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+  },
+
   // Users
   async getUsers() {
-    const res = await fetch(`${API_BASE}/users`);
+    const res = await apiFetch(`${API_BASE}/users`);
     return handleResponse<User[]>(res);
   },
 
   async createUser(userData: any, actor: { id: string; name: string; role: string }) {
-    const res = await fetch(`${API_BASE}/users`, {
+    const res = await apiFetch(`${API_BASE}/users`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ...userData, actorId: actor.id, actorName: actor.name, actorRole: actor.role })
@@ -124,7 +185,7 @@ export const api = {
   },
 
   async updateUser(id: string, updates: any, actor: { id: string; name: string; role: string }) {
-    const res = await fetch(`${API_BASE}/users/${id}`, {
+    const res = await apiFetch(`${API_BASE}/users/${id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ...updates, actorId: actor.id, actorName: actor.name, actorRole: actor.role })
@@ -133,7 +194,7 @@ export const api = {
   },
 
   async deleteUser(id: string, actor: { id: string; name: string; role: string }) {
-    const res = await fetch(`${API_BASE}/users/${encodeURIComponent(id)}`, {
+    const res = await apiFetch(`${API_BASE}/users/${encodeURIComponent(id)}`, {
       method: 'DELETE',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ actorId: actor.id, actorName: actor.name, actorRole: actor.role })
@@ -142,7 +203,7 @@ export const api = {
   },
 
   async deactivateUser(id: string, actor: { id: string; name: string; role: string }) {
-    const res = await fetch(`${API_BASE}/users/${id}/deactivate`, {
+    const res = await apiFetch(`${API_BASE}/users/${id}/deactivate`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ actorId: actor.id, actorName: actor.name, actorRole: actor.role })
@@ -151,7 +212,7 @@ export const api = {
   },
 
   async reactivateUser(id: string, actor: { id: string; name: string; role: string }) {
-    const res = await fetch(`${API_BASE}/users/${id}/reactivate`, {
+    const res = await apiFetch(`${API_BASE}/users/${id}/reactivate`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ actorId: actor.id, actorName: actor.name, actorRole: actor.role })
@@ -162,12 +223,12 @@ export const api = {
   // Attendance
   async getAttendance(filters?: { userId?: string; date?: string; academicYear?: AcademicYear; role?: string }) {
     const query = new URLSearchParams(filters as any).toString();
-    const res = await fetch(`${API_BASE}/attendance?${query}`);
+    const res = await apiFetch(`${API_BASE}/attendance?${query}`);
     return handleResponse<AttendanceRecord[]>(res);
   },
 
   async markAttendance(data: { userId: string; capturedImageData: string; latitude: number; longitude: number }) {
-    const res = await fetch(`${API_BASE}/attendance/mark`, {
+    const res = await apiFetch(`${API_BASE}/attendance/mark`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data)
@@ -176,7 +237,7 @@ export const api = {
   },
 
   async recheckAttendance(data: { attendanceId: string; teacherId: string; teacherName: string; newStatus: string; comments: string }) {
-    const res = await fetch(`${API_BASE}/attendance/recheck`, {
+    const res = await apiFetch(`${API_BASE}/attendance/recheck`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data)
@@ -185,7 +246,7 @@ export const api = {
   },
 
   async getRecheckLogs() {
-    const res = await fetch(`${API_BASE}/attendance/recheck-logs`);
+    const res = await apiFetch(`${API_BASE}/attendance/recheck-logs`);
     return handleResponse<AttendanceRecheckLog[]>(res);
   },
 
@@ -194,12 +255,12 @@ export const api = {
     const params = new URLSearchParams();
     if (academicYear) params.append('academicYear', academicYear);
     if (semester) params.append('semester', semester.toString());
-    const res = await fetch(`${API_BASE}/subjects?${params.toString()}`);
+    const res = await apiFetch(`${API_BASE}/subjects?${params.toString()}`);
     return handleResponse<Subject[]>(res);
   },
 
   async createSubject(subjectData: Partial<Subject>) {
-    const res = await fetch(`${API_BASE}/subjects`, {
+    const res = await apiFetch(`${API_BASE}/subjects`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(subjectData)
@@ -208,7 +269,7 @@ export const api = {
   },
 
   async updateSubject(id: string, updates: Partial<Subject>) {
-    const res = await fetch(`${API_BASE}/subjects/${id}`, {
+    const res = await apiFetch(`${API_BASE}/subjects/${id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(updates)
@@ -217,18 +278,18 @@ export const api = {
   },
 
   async deleteSubject(id: string) {
-    const res = await fetch(`${API_BASE}/subjects/${id}`, { method: 'DELETE' });
+    const res = await apiFetch(`${API_BASE}/subjects/${id}`, { method: 'DELETE' });
     return handleResponse<{ success: boolean }>(res);
   },
 
   async getChapters(subjectId?: string) {
     const query = subjectId ? `?subjectId=${encodeURIComponent(subjectId)}` : '';
-    const res = await fetch(`${API_BASE}/chapters${query}`);
+    const res = await apiFetch(`${API_BASE}/chapters${query}`);
     return handleResponse<Chapter[]>(res);
   },
 
   async createChapter(chapterData: Partial<Chapter>) {
-    const res = await fetch(`${API_BASE}/chapters`, {
+    const res = await apiFetch(`${API_BASE}/chapters`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(chapterData)
@@ -237,7 +298,7 @@ export const api = {
   },
 
   async updateChapter(id: string, updates: Partial<Chapter>) {
-    const res = await fetch(`${API_BASE}/chapters/${id}`, {
+    const res = await apiFetch(`${API_BASE}/chapters/${id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(updates)
@@ -246,18 +307,18 @@ export const api = {
   },
 
   async deleteChapter(id: string) {
-    const res = await fetch(`${API_BASE}/chapters/${id}`, { method: 'DELETE' });
+    const res = await apiFetch(`${API_BASE}/chapters/${id}`, { method: 'DELETE' });
     return handleResponse<{ success: boolean }>(res);
   },
 
   async getSyllabusVersions(academicYear?: AcademicYear) {
     const query = academicYear ? `?academicYear=${encodeURIComponent(academicYear)}` : '';
-    const res = await fetch(`${API_BASE}/syllabus-versions${query}`);
+    const res = await apiFetch(`${API_BASE}/syllabus-versions${query}`);
     return handleResponse<SyllabusVersion[]>(res);
   },
 
   async createSyllabusVersion(versionData: Partial<SyllabusVersion>) {
-    const res = await fetch(`${API_BASE}/syllabus-versions`, {
+    const res = await apiFetch(`${API_BASE}/syllabus-versions`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(versionData)
@@ -266,7 +327,7 @@ export const api = {
   },
 
   async activateSyllabusVersion(id: string) {
-    const res = await fetch(`${API_BASE}/syllabus-versions/${id}/activate`, { method: 'POST' });
+    const res = await apiFetch(`${API_BASE}/syllabus-versions/${id}/activate`, { method: 'POST' });
     return handleResponse<SyllabusVersion>(res);
   },
 
@@ -286,12 +347,12 @@ export const api = {
     if (userContext?.academicYear) headers['x-user-academic-year'] = userContext.academicYear;
 
     const query = params.toString() ? `?${params.toString()}` : '';
-    const res = await fetch(`${API_BASE}/syllabus-docs${query}`, { headers });
+    const res = await apiFetch(`${API_BASE}/syllabus-docs${query}`, { headers });
     return handleResponse<SyllabusDocument[]>(res);
   },
 
   async uploadSyllabusPdf(formData: FormData) {
-    const res = await fetch(`${API_BASE}/syllabus-docs/upload`, {
+    const res = await apiFetch(`${API_BASE}/syllabus-docs/upload`, {
       method: 'POST',
       body: formData // multipart/form-data
     });
@@ -299,7 +360,7 @@ export const api = {
   },
 
   async deleteSyllabusDoc(id: string, actor: { id: string; name: string; role: string }) {
-    const res = await fetch(`${API_BASE}/syllabus-docs/${id}`, {
+    const res = await apiFetch(`${API_BASE}/syllabus-docs/${id}`, {
       method: 'DELETE',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ actorId: actor.id, actorName: actor.name, actorRole: actor.role })
@@ -308,7 +369,7 @@ export const api = {
   },
 
   async uploadSyllabusDoc(data: any, actor: { id: string; name: string; role: string }) {
-    const res = await fetch(`${API_BASE}/syllabus-docs`, {
+    const res = await apiFetch(`${API_BASE}/syllabus-docs`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ...data, actorId: actor.id, actorName: actor.name, actorRole: actor.role })
@@ -319,12 +380,12 @@ export const api = {
   // Videos
   async getVideos(academicYear?: AcademicYear) {
     const query = academicYear ? `?academicYear=${encodeURIComponent(academicYear)}` : '';
-    const res = await fetch(`${API_BASE}/videos${query}`);
+    const res = await apiFetch(`${API_BASE}/videos${query}`);
     return handleResponse<EducationalVideo[]>(res);
   },
 
   async addVideo(data: any) {
-    const res = await fetch(`${API_BASE}/videos`, {
+    const res = await apiFetch(`${API_BASE}/videos`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data)
@@ -333,19 +394,19 @@ export const api = {
   },
 
   async deleteVideo(id: string) {
-    const res = await fetch(`${API_BASE}/videos/${id}`, { method: 'DELETE' });
+    const res = await apiFetch(`${API_BASE}/videos/${id}`, { method: 'DELETE' });
     return handleResponse<{ message: string }>(res);
   },
 
   // Notices & Notifications
   async getNotices(audience?: string) {
     const query = audience ? `?audience=${encodeURIComponent(audience)}` : '';
-    const res = await fetch(`${API_BASE}/notices${query}`);
+    const res = await apiFetch(`${API_BASE}/notices${query}`);
     return handleResponse<Notice[]>(res);
   },
 
   async createNotice(data: any, actor: { id: string; name: string; role: string }) {
-    const res = await fetch(`${API_BASE}/notices`, {
+    const res = await apiFetch(`${API_BASE}/notices`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ...data, actorId: actor.id })
@@ -354,7 +415,7 @@ export const api = {
   },
 
   async deleteNotice(id: string, actor?: { id: string; name: string; role: string }) {
-    const res = await fetch(`${API_BASE}/notices/${encodeURIComponent(id)}`, {
+    const res = await apiFetch(`${API_BASE}/notices/${encodeURIComponent(id)}`, {
       method: 'DELETE',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(actor ? { actorId: actor.id, actorName: actor.name, actorRole: actor.role } : {})
@@ -367,7 +428,7 @@ export const api = {
       const params = new URLSearchParams();
       if (userId) params.append('userId', userId);
       if (role) params.append('role', role);
-      const res = await fetch(`${API_BASE}/notifications?${params.toString()}`);
+      const res = await apiFetch(`${API_BASE}/notifications?${params.toString()}`);
       if (!res.ok) return [];
       return await handleResponse<NotificationItem[]>(res);
     } catch {
@@ -376,18 +437,18 @@ export const api = {
   },
 
   async markNotificationRead(id: string) {
-    const res = await fetch(`${API_BASE}/notifications/${id}/read`, { method: 'PUT' });
+    const res = await apiFetch(`${API_BASE}/notifications/${id}/read`, { method: 'PUT' });
     return handleResponse<{ success: boolean }>(res);
   },
 
   // AI Chat
   async getChatSessions(studentId: string) {
-    const res = await fetch(`${API_BASE}/ai/sessions?studentId=${encodeURIComponent(studentId)}`);
+    const res = await apiFetch(`${API_BASE}/ai/sessions?studentId=${encodeURIComponent(studentId)}`);
     return handleResponse<AIChatSession[]>(res);
   },
 
   async getChatMessages(sessionId: string) {
-    const res = await fetch(`${API_BASE}/ai/sessions/${sessionId}/messages`);
+    const res = await apiFetch(`${API_BASE}/ai/sessions/${sessionId}/messages`);
     return handleResponse<AIChatMessage[]>(res);
   },
 
@@ -406,7 +467,7 @@ export const api = {
     topicName?: string;
     subtopicName?: string;
   }) {
-    const res = await fetch(`${API_BASE}/ai/chat`, {
+    const res = await apiFetch(`${API_BASE}/ai/chat`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data)
@@ -416,12 +477,12 @@ export const api = {
 
   // Settings & Audit Logs
   async getSettings() {
-    const res = await fetch(`${API_BASE}/settings`);
+    const res = await apiFetch(`${API_BASE}/settings`);
     return handleResponse<CollegeSettings>(res);
   },
 
   async updateSettings(updates: Partial<CollegeSettings>, actor: { id: string; name: string; role: string }) {
-    const res = await fetch(`${API_BASE}/settings`, {
+    const res = await apiFetch(`${API_BASE}/settings`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ...updates, actorId: actor.id, actorName: actor.name, actorRole: actor.role })
@@ -430,12 +491,12 @@ export const api = {
   },
 
   async getAuditLogs() {
-    const res = await fetch(`${API_BASE}/audit-logs`);
+    const res = await apiFetch(`${API_BASE}/audit-logs`);
     return handleResponse<AuditLog[]>(res);
   },
 
   async getEmailLogs() {
-    const res = await fetch(`${API_BASE}/email-logs`);
+    const res = await apiFetch(`${API_BASE}/email-logs`);
     return handleResponse<EmailLog[]>(res);
   }
 };

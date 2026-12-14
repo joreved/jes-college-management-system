@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { EducationalVideo } from '../../types';
-import { getYouTubeEmbedUrl, extractYouTubeId } from '../../utils/youtube';
+import { getYouTubeEmbedUrl, extractYouTubeId, getSafeExternalUrl } from '../../utils/youtube';
 import { X, ExternalLink, Video } from 'lucide-react';
 
 interface YouTubePlayerModalProps {
@@ -50,7 +50,7 @@ export const YouTubePlayerModal: React.FC<YouTubePlayerModalProps> = ({ video, o
 
           <div className="flex items-center gap-2 shrink-0">
             <a
-              href={video.url}
+              href={getSafeExternalUrl(video.url)}
               target="_blank"
               rel="noreferrer"
               className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors"
@@ -85,7 +85,7 @@ export const YouTubePlayerModal: React.FC<YouTubePlayerModalProps> = ({ video, o
               <div className="text-sm font-semibold text-slate-300">Unable to load direct YouTube preview</div>
               <p className="text-xs text-slate-500 max-w-sm">The provided link is not standard YouTube video ID.</p>
               <a
-                href={video.url}
+                href={getSafeExternalUrl(video.url)}
                 target="_blank"
                 rel="noreferrer"
                 className="px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white rounded-xl text-xs font-bold inline-flex items-center gap-2"
