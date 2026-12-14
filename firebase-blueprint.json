@@ -1,0 +1,52 @@
+{
+  "entities": {
+    "users": {
+      "title": "users",
+      "description": "User accounts including students, teachers, principals, and admins",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "role": { "type": "string" },
+        "email": { "type": "string" },
+        "mobile": { "type": "string" },
+        "studentId": { "type": "string" },
+        "teacherCode": { "type": "string" },
+        "academicYear": { "type": "string" },
+        "division": { "type": "string" },
+        "rollNumber": { "type": "number" },
+        "status": { "type": "string" },
+        "faceEnrolled": { "type": "boolean" },
+        "passwordHash": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "name", "role", "email"]
+    },
+    "attendance": {
+      "title": "attendance",
+      "description": "Attendance records for students",
+      "type": "object"
+    },
+    "subjects": {
+      "title": "subjects",
+      "description": "Academic subjects for B.Sc. IT",
+      "type": "object"
+    },
+    "notices": {
+      "title": "notices",
+      "description": "College notices and announcements",
+      "type": "object"
+    },
+    "collegeSettings": {
+      "title": "collegeSettings",
+      "description": "System wide settings for the college",
+      "type": "object"
+    },
+    "auditLogs": {
+      "title": "auditLogs",
+      "description": "System audit logs",
+      "type": "object"
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "J.E.S. Shankarrao Butte Patil CMS",
+  "description": "College Management System for J.E.S. Shankarrao Butte Patil (B.Sc. IT College) featuring role-based dashboards, GPS & Face verification attendance, AI Study Assistant, and syllabus management.",
+  "requestFramePermissions": ["camera", "geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

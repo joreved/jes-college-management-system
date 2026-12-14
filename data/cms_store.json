@@ -1,0 +1,1214 @@
+{
+  "users": [
+    {
+      "id": "PRN-01",
+      "name": "Mr Mahendra Rajput",
+      "role": "PRINCIPAL",
+      "email": "principal.jes@gmail.com",
+      "mobile": "+91 7767865239",
+      "status": "ACTIVE",
+      "faceEnrolled": true,
+      "passwordHash": "Principal@123",
+      "createdAt": "2025-01-01T00:00:00.000Z",
+      "updatedAt": "2026-09-24T05:22:00.261Z",
+      "password": "PrincipalPass@123"
+    },
+    {
+      "id": "TCH-01",
+      "teacherCode": "TCH-01",
+      "name": "Prof. Snehal Deshmukh",
+      "role": "TEACHER",
+      "email": "snehal.deshmukh.jes@gmail.com",
+      "mobile": "+91 98220 54321",
+      "status": "ACTIVE",
+      "faceEnrolled": true,
+      "passwordHash": "Teacher@123",
+      "createdAt": "2025-01-01T00:00:00.000Z",
+      "updatedAt": "2025-01-01T00:00:00.000Z",
+      "password": "TeacherPass@123"
+    },
+    {
+      "id": "TCH-02",
+      "teacherCode": "TCH-02",
+      "name": "Prof. Amit Sharma",
+      "role": "TEACHER",
+      "email": "amit.sharma.jes@gmail.com",
+      "mobile": "+91 98220 98765",
+      "status": "ACTIVE",
+      "faceEnrolled": true,
+      "passwordHash": "Teacher@123",
+      "createdAt": "2025-01-01T00:00:00.000Z",
+      "updatedAt": "2025-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "STU-TY-01",
+      "studentId": "STU-TY-01",
+      "name": "Ved Jore",
+      "role": "STUDENT",
+      "email": "vedjore@gmail.com",
+      "mobile": "+91 7620606495",
+      "academicYear": "TY B.Sc. IT",
+      "division": "A",
+      "rollNumber": 28,
+      "status": "ACTIVE",
+      "faceEnrolled": true,
+      "passwordHash": "Student@123",
+      "createdAt": "2025-01-01T00:00:00.000Z",
+      "updatedAt": "2026-10-06T14:27:29.046Z",
+      "password": "StudentPass@123"
+    },
+    {
+      "id": "STU-FY-01",
+      "studentId": "STU-FY-01",
+      "name": "Rohan Shinde",
+      "role": "STUDENT",
+      "email": "rohan.shinde.jes@gmail.com",
+      "mobile": "+91 98220 33445",
+      "academicYear": "FY B.Sc. IT",
+      "division": "A",
+      "rollNumber": 2,
+      "status": "ACTIVE",
+      "faceEnrolled": true,
+      "passwordHash": "Student@123",
+      "createdAt": "2025-01-01T00:00:00.000Z",
+      "updatedAt": "2025-01-01T00:00:00.000Z",
+      "password": "StudentPass@123"
+    },
+    {
+      "id": "STU-SY-01",
+      "studentId": "STU-SY-01",
+      "name": "Aniket Kulkarni",
+      "role": "STUDENT",
+      "email": "aniket.kulkarni.jes@gmail.com",
+      "mobile": "+91 98220 55667",
+      "academicYear": "SY B.Sc. IT",
+      "division": "A",
+      "rollNumber": 3,
+      "status": "ACTIVE",
+      "faceEnrolled": true,
+      "passwordHash": "Student@123",
+      "createdAt": "2025-01-01T00:00:00.000Z",
+      "updatedAt": "2025-01-01T00:00:00.000Z",
+      "password": "StudentPass@123"
+    },
+    {
+      "id": "ADMIN-01",
+      "name": "System Administrator",
+      "role": "SUPER_ADMIN",
+      "email": "admin.jes@gmail.com",
+      "mobile": "+91 98220 99887",
+      "status": "ACTIVE",
+      "faceEnrolled": true,
+      "passwordHash": "Admin@123",
+      "createdAt": "2025-01-01T00:00:00.000Z",
+      "updatedAt": "2025-01-01T00:00:00.000Z",
+      "password": "AdminPassword@123"
+    }
+  ],
+  "notices": [
+    {
+      "id": "NOT-001",
+      "title": "Welcome to New Academic Session 2025-2026",
+      "content": "Official announcement from Principal Office: All lectures for FY, SY, and TY B.Sc. IT commence as per official timetable. Biometric & Geolocation attendance is mandatory.",
+      "targetAudience": "ALL",
+      "publishedBy": "Principal Mr Mahendra Rajput",
+      "publisherRole": "PRINCIPAL",
+      "createdAt": "2025-01-10T10:00:00.000Z",
+      "emailSentCount": 6
+    },
+    {
+      "id": "NOT-1791380788037",
+      "title": "Divali vacation",
+      "content": "there is a diwali vacation starts from 21-10-226 to 15-11-2026",
+      "targetAudience": "ALL",
+      "publishedBy": "Mr Mahendra Rajput",
+      "publisherRole": "PRINCIPAL",
+      "createdAt": "2026-10-07T13:46:28.285Z",
+      "emailSentCount": 7
+    }
+  ],
+  "collegeSettings": {
+    "collegeName": "J.E.S. Shankarrao Butte Patil (B.Sc. IT College)",
+    "courseName": "B.Sc. Information Technology",
+    "code": "JES-BSCIT-01",
+    "latitude": 19.2080725,
+    "longitude": 73.8679826,
+    "allowedRadiusMeters": 200,
+    "disableSundayAttendance": true,
+    "geminiEnabled": true,
+    "geminiModel": "gemini-3.6-flash",
+    "systemInstruction": "You are the AI Study Assistant for J.E.S. Shankarrao Butte Patil B.Sc. IT College.",
+    "aiRateLimitPerDay": 50,
+    "address": "J.E.S. Campus, Rajendra Nagar, Maharashtra, India",
+    "contactEmail": "contact@jesbscit.edu.in",
+    "contactPhone": "+91 240 2334455"
+  },
+  "attendance": [],
+  "recheckLogs": [],
+  "subjects": [],
+  "chapters": [],
+  "syllabusDocs": [
+    {
+      "id": "SYL-1791380530522",
+      "academicYear": "SY B.Sc. IT",
+      "academicLevel": "SY",
+      "academicYearSession": "2025-2026",
+      "semesters": [
+        3,
+        4
+      ],
+      "title": "Official S.Y. B.Sc. (Information Technology) SPPU Syllabus",
+      "fileName": "S.Y.B.Sc. (Information Technology) (NEP) Ac Year 2025-26_14102025.pdf",
+      "fileSize": "971.1 KB",
+      "subjectsCount": 10,
+      "pdfUrl": "/api/syllabus/pdf/SYL-1791380530522",
+      "storagePath": "syllabus/SY/2025-2026/S.Y.B.Sc. (Information Technology) (NEP) Ac Year 2025-26_14102025.pdf",
+      "university": "Savitribai Phule Pune University (SPPU)",
+      "version": "Circular Ac Year 2025-26",
+      "status": "ACTIVE",
+      "pageCount": 67,
+      "uploadedBy": "System Administrator",
+      "uploadDate": "2026-10-07T13:42:10.522Z"
+    },
+    {
+      "id": "SYL-1791380548701",
+      "academicYear": "TY B.Sc. IT",
+      "academicLevel": "TY",
+      "academicYearSession": "2025-2026",
+      "semesters": [
+        5,
+        6
+      ],
+      "title": "Official T.Y. B.Sc. (Information Technology) SPPU Syllabus",
+      "fileName": "T.Y.B.Sc. (Information Technology).pdf",
+      "fileSize": "1.44 MB",
+      "subjectsCount": 12,
+      "pdfUrl": "/api/syllabus/pdf/SYL-1791380548701",
+      "storagePath": "syllabus/TY/2025-2026/T.Y.B.Sc. (Information Technology).pdf",
+      "university": "Savitribai Phule Pune University (SPPU)",
+      "version": "Circular Ac Year 2025-26",
+      "status": "ACTIVE",
+      "pageCount": 67,
+      "uploadedBy": "System Administrator",
+      "uploadDate": "2026-10-07T13:42:28.701Z"
+    },
+    {
+      "id": "SYL-1791382880465",
+      "academicYear": "FY B.Sc. IT",
+      "academicLevel": "FY",
+      "academicYearSession": "2025-2026",
+      "semesters": [
+        1,
+        2
+      ],
+      "title": "Official F.Y. B.Sc. (Information Technology) SPPU Syllabus",
+      "fileName": "F.Y.B.Sc. (Information Technology)_15102025.pdf",
+      "fileSize": "819.5 KB",
+      "subjectsCount": 8,
+      "pdfUrl": "/api/syllabus/pdf/SYL-1791382880465",
+      "storagePath": "syllabus/FY/2025-2026/F.Y.B.Sc. (Information Technology)_15102025.pdf",
+      "university": "Savitribai Phule Pune University (SPPU)",
+      "version": "Circular Ac Year 2025-26",
+      "status": "ACTIVE",
+      "pageCount": 49,
+      "uploadedBy": "System Administrator",
+      "uploadDate": "2026-10-07T14:21:20.465Z"
+    }
+  ],
+  "syllabusVersions": [
+    {
+      "id": "ver-ty-1",
+      "academicYear": "TY B.Sc. IT",
+      "program": "B.Sc. Information Technology",
+      "university": "University Board of Studies",
+      "academicYearPattern": "2025-2026",
+      "version": "1.0",
+      "status": "ACTIVE",
+      "fileName": "TY_BScIT_Syllabus_Revised.pdf",
+      "fileSize": "3.8 MB",
+      "pdfUrl": "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+      "uploadedAt": "2025-06-01T00:00:00.000Z",
+      "updatedAt": "2025-06-01T00:00:00.000Z"
+    },
+    {
+      "id": "ver-sy-1",
+      "academicYear": "SY B.Sc. IT",
+      "program": "B.Sc. Information Technology",
+      "university": "University Board of Studies",
+      "academicYearPattern": "2025-2026",
+      "version": "1.0",
+      "status": "ACTIVE",
+      "fileName": "SY_BScIT_Syllabus_Revised.pdf",
+      "fileSize": "3.4 MB",
+      "pdfUrl": "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+      "uploadedAt": "2025-06-01T00:00:00.000Z",
+      "updatedAt": "2025-06-01T00:00:00.000Z"
+    },
+    {
+      "id": "ver-fy-1",
+      "academicYear": "FY B.Sc. IT",
+      "program": "B.Sc. Information Technology",
+      "university": "University Board of Studies",
+      "academicYearPattern": "2025-2026",
+      "version": "1.0",
+      "status": "ACTIVE",
+      "fileName": "FY_BScIT_Syllabus_Revised.pdf",
+      "fileSize": "2.9 MB",
+      "pdfUrl": "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+      "uploadedAt": "2025-06-01T00:00:00.000Z",
+      "updatedAt": "2025-06-01T00:00:00.000Z"
+    }
+  ],
+  "videos": [
+    {
+      "id": "vid-1",
+      "title": "Software Project Management: Step Wise Planning Complete Lecture",
+      "description": "Detailed breakdown of step-wise project planning, project evaluation, and work breakdown structures for TY B.Sc. IT.",
+      "url": "https://www.youtube.com/watch?v=y3hF5Uf8xO8",
+      "academicYear": "TY B.Sc. IT",
+      "subjectName": "Software Project Management",
+      "chapterTitle": "Unit 1: Introduction to SPM",
+      "addedBy": "Prof. Snehal Deshmukh",
+      "createdAt": "2025-07-10T10:00:00.000Z"
+    },
+    {
+      "id": "vid-2",
+      "title": "Internet of Things (IoT): ESP32 and MQTT Architecture Masterclass",
+      "description": "Hands-on tutorial explaining MQTT pub/sub broker architecture and sensor data ingestion on ESP32 microcontrollers.",
+      "url": "https://www.youtube.com/watch?v=0_u6eJ6-aJ0",
+      "academicYear": "TY B.Sc. IT",
+      "subjectName": "Internet of Things",
+      "chapterTitle": "Unit 2: IoT Protocols & Networking",
+      "addedBy": "Prof. Amit Sharma",
+      "createdAt": "2025-07-12T11:30:00.000Z"
+    },
+    {
+      "id": "vid-3",
+      "title": "Artificial Intelligence: A* Search Algorithm Explained with Example",
+      "description": "Comprehensive numerical walkthrough of A* heuristic search, admissible heuristics, and state space graphs.",
+      "url": "https://www.youtube.com/watch?v=ySN5Wnu88nE",
+      "academicYear": "TY B.Sc. IT",
+      "subjectName": "Artificial Intelligence",
+      "chapterTitle": "Unit 2: Heuristic Search",
+      "addedBy": "Prof. Snehal Deshmukh",
+      "createdAt": "2025-07-15T09:15:00.000Z"
+    },
+    {
+      "id": "vid-4",
+      "title": "Python Programming: Object-Oriented Principles & Dunder Methods",
+      "description": "Complete tutorial on Python classes, constructors, inheritance, polymorphism, and magic methods for SY B.Sc. IT students.",
+      "url": "https://www.youtube.com/watch?v=JeznW_7DlB0",
+      "academicYear": "SY B.Sc. IT",
+      "subjectName": "Python Programming",
+      "chapterTitle": "Unit 3: OOP in Python",
+      "addedBy": "Prof. Amit Sharma",
+      "createdAt": "2025-07-18T14:00:00.000Z"
+    },
+    {
+      "id": "vid-5",
+      "title": "Data Structures: Binary Search Trees & Tree Traversals",
+      "description": "Step-by-step lecture covering Inorder, Preorder, and Postorder tree traversals and BST insertion algorithms.",
+      "url": "https://www.youtube.com/watch?v=gcULXE7ViZw",
+      "academicYear": "SY B.Sc. IT",
+      "subjectName": "Data Structures and Algorithms",
+      "chapterTitle": "Unit 4: Trees & BST",
+      "addedBy": "Prof. Snehal Deshmukh",
+      "createdAt": "2025-07-20T10:45:00.000Z"
+    },
+    {
+      "id": "vid-6",
+      "title": "Operating Systems: CPU Scheduling Algorithms (FCFS, SJF, Round Robin)",
+      "description": "Detailed numerical calculations of waiting time, turnaround time, and Gantt charts for FY B.Sc. IT.",
+      "url": "https://www.youtube.com/watch?v=ewabbnyFhI8",
+      "academicYear": "FY B.Sc. IT",
+      "subjectName": "Operating Systems",
+      "chapterTitle": "Unit 2: CPU Scheduling",
+      "addedBy": "Prof. Snehal Deshmukh",
+      "createdAt": "2025-07-25T13:00:00.000Z"
+    }
+  ],
+  "notifications": [
+    {
+      "id": "NTF-1791380788553-nqw",
+      "targetUserId": "PRN-01",
+      "targetRole": "PRINCIPAL",
+      "title": "Official Notice: Divali vacation",
+      "message": "there is a diwali vacation starts from 21-10-226 to 15-11-2026",
+      "type": "NOTICE",
+      "read": false,
+      "createdAt": "2026-10-07T13:46:28.553Z"
+    },
+    {
+      "id": "NTF-1791380788563-a80",
+      "targetUserId": "TCH-01",
+      "targetRole": "TEACHER",
+      "title": "Official Notice: Divali vacation",
+      "message": "there is a diwali vacation starts from 21-10-226 to 15-11-2026",
+      "type": "NOTICE",
+      "read": false,
+      "createdAt": "2026-10-07T13:46:28.563Z"
+    },
+    {
+      "id": "NTF-1791380788820-ou4",
+      "targetUserId": "TCH-02",
+      "targetRole": "TEACHER",
+      "title": "Official Notice: Divali vacation",
+      "message": "there is a diwali vacation starts from 21-10-226 to 15-11-2026",
+      "type": "NOTICE",
+      "read": false,
+      "createdAt": "2026-10-07T13:46:28.820Z"
+    },
+    {
+      "id": "NTF-1791380788830-ks6",
+      "targetUserId": "STU-TY-01",
+      "targetRole": "STUDENT",
+      "title": "Official Notice: Divali vacation",
+      "message": "there is a diwali vacation starts from 21-10-226 to 15-11-2026",
+      "type": "NOTICE",
+      "read": true,
+      "createdAt": "2026-10-07T13:46:28.831Z"
+    },
+    {
+      "id": "NTF-1791380788838-2a7",
+      "targetUserId": "STU-FY-01",
+      "targetRole": "STUDENT",
+      "title": "Official Notice: Divali vacation",
+      "message": "there is a diwali vacation starts from 21-10-226 to 15-11-2026",
+      "type": "NOTICE",
+      "read": true,
+      "createdAt": "2026-10-07T13:46:28.838Z"
+    },
+    {
+      "id": "NTF-1791380788846-9iv",
+      "targetUserId": "STU-SY-01",
+      "targetRole": "STUDENT",
+      "title": "Official Notice: Divali vacation",
+      "message": "there is a diwali vacation starts from 21-10-226 to 15-11-2026",
+      "type": "NOTICE",
+      "read": true,
+      "createdAt": "2026-10-07T13:46:28.846Z"
+    },
+    {
+      "id": "NTF-1791380788854-9tv",
+      "targetUserId": "ADMIN-01",
+      "targetRole": "SUPER_ADMIN",
+      "title": "Official Notice: Divali vacation",
+      "message": "there is a diwali vacation starts from 21-10-226 to 15-11-2026",
+      "type": "NOTICE",
+      "read": true,
+      "createdAt": "2026-10-07T13:46:28.854Z"
+    }
+  ],
+  "chatSessions": [
+    {
+      "id": "SESS-1791297114012",
+      "studentId": "STU-TY-01",
+      "studentName": "Ved Jore",
+      "academicYear": "TY B.Sc. IT",
+      "title": "What is Flask routing and how ...",
+      "createdAt": "2026-10-06T14:31:54.012Z",
+      "updatedAt": "2026-10-06T14:31:54.272Z"
+    },
+    {
+      "id": "SESS-1791297142314",
+      "studentId": "STU-TY-01",
+      "studentName": "Ved Jore",
+      "academicYear": "TY B.Sc. IT",
+      "title": "hii",
+      "createdAt": "2026-10-06T14:32:22.314Z",
+      "updatedAt": "2026-10-06T14:32:22.557Z"
+    },
+    {
+      "id": "SESS-1791297865555",
+      "studentId": "STU-TY-01",
+      "studentName": "Ved Jore",
+      "academicYear": "TY B.Sc. IT",
+      "title": "What is Flask routing?",
+      "createdAt": "2026-10-06T14:44:25.555Z",
+      "updatedAt": "2026-10-06T14:44:38.407Z"
+    }
+  ],
+  "chatMessages": [
+    {
+      "id": "MSG-1791297114272",
+      "sessionId": "SESS-1791297114012",
+      "sender": "STUDENT",
+      "text": "What is Flask routing and how do GET vs POST methods work?",
+      "timestamp": "2026-10-06T14:31:54.272Z"
+    },
+    {
+      "id": "MSG-1791297142557",
+      "sessionId": "SESS-1791297142314",
+      "sender": "STUDENT",
+      "text": "hii",
+      "timestamp": "2026-10-06T14:32:22.557Z"
+    },
+    {
+      "id": "MSG-1791297865821",
+      "sessionId": "SESS-1791297865555",
+      "sender": "STUDENT",
+      "text": "What is Flask routing?",
+      "timestamp": "2026-10-06T14:44:25.821Z"
+    },
+    {
+      "id": "MSG-1791297878407",
+      "sessionId": "SESS-1791297865555",
+      "sender": "AI",
+      "text": "Hello **Ved**! As a Third-Year (TY) B.Sc. IT student at **J.E.S. Shankarrao Butte Patil College**, mastering Flask is a crucial step in your Python Web Development curriculum under Savitribai Phule Pune University (SPPU). \n\nHere is a clear, academic, and practical breakdown of **Flask Routing**.\n\n---\n\n### What is Flask Routing?\n\nIn web development, **Routing** is the process of binding or mapping a **URL (Uniform Resource Locator)** to a specific piece of code that responds to it. \n\nIn Flask, routing determines which Python function (called a **view function**) should execute when a user visits a specific URL path in their web browser.\n\n---\n\n### How Flask Routing Works (Architecture Diagram)\n\n```text\n  [ User / Web Browser ]\n            |\n            | 1. Sends HTTP Request (e.g., http://127.0.0.1:5000/about)\n            v\n  [ Flask Routing Mechanism ]\n            |\n            | 2. Matches URL path ('/about') using @app.route() decorator\n            v\n  [ Python View Function: about() ]\n            |\n            | 3. Executes logic & returns response string or HTML\n            v\n  [ HTTP Response to Browser ]\n```\n\n---\n\n### Key Concepts & Code Examples\n\nFlask uses the `@app.route()` **decorator** to bind a function to a URL.\n\n#### 1. Basic Routing\nA simple route maps a standard URL path to a function.\n\n```python\nfrom flask import Flask\n\napp = Flask(__name__)\n\n# Route for the Root / Home page\n@app.route('/')\ndef home():\n    return \"Welcome to J.E.S. College IT Department Portal!\"\n\n# Route for the About page\n@app.route('/about')\ndef about():\n    return \"This is the B.Sc. IT Department page.\"\n\nif __name__ == '__main__':\n    app.run(debug=True)\n```\n\n---\n\n#### 2. Dynamic Routing (Variable Rules)\nOften, you need URLs that take parameters (like student IDs or usernames). Flask allows you to create dynamic routes by adding variable sections to a URL using `<variable_name>`.\n\nYou can also specify **type converters** to enforce data types:\n* `string` *(default)*: accepts any text without a slash\n* `int`: accepts positive integers\n* `float`: accepts floating-point numbers\n* `path`: accepts text with slashes\n\n```python\n# Dynamic route accepting a string parameter\n@app.route('/student/<student_name>')\ndef show_student(student_name):\n    return f\"Student Profile: {student_name}\"\n\n# Dynamic route with integer type converter\n@app.route('/marks/<int:roll_no>')\ndef show_marks(roll_no):\n    return f\"Displaying marks for Roll No: {roll_no}\"\n```\n*Example Behavior:*\n* Navigating to `/student/Ved` outputs: `Student Profile: Ved`\n* Navigating to `/marks/101` outputs: `Displaying marks for Roll No: 101`\n\n---\n\n#### 3. Handling HTTP Methods (GET, POST, etc.)\nBy default, Flask routes listen only to `GET` requests. To handle data submissions (like forms), you specify allowed HTTP methods using the `methods` argument.\n\n```python\nfrom flask import request\n\n@app.route('/login', methods=['GET', 'POST'])\ndef login():\n    if request.method == 'POST':\n        # Logic for processing form data\n        return \"Processing login request...\"\n    else:\n        # Logic for displaying login page\n        return \"Please display the login form.\"\n```\n\n---\n\n#### 4. Dynamic URL Building (`url_for`)\nHardcoding URLs inside HTML templates or Python scripts is bad practice. Flask provides the `url_for()` function to dynamically build URLs based on the function name.\n\n```python\nfrom flask import url_for\n\n@app.route('/dashboard')\ndef dashboard():\n    return \"Welcome to the Dashboard!\"\n\n# Building URL programmatically:\n# url_for('dashboard') will generate '/dashboard'\n# url_for('show_student', student_name='Ved') will generate '/student/Ved'\n```\n\n---\n\n### Key Takeaways for Examinations (SPPU Pattern)\n\n1. **Decorator Syntax:** `@app.route('/path')` is used right above the function definition.\n2. **View Function:** The Python function associated with a route that returns a response (string, HTML template, JSON, etc.).\n3. **Type Converters:** Crucial for dynamic URL parameters (`int`, `string`, `float`, `path`).\n4. **Methods:** Use `methods=['GET', 'POST']` to handle web requests effectively.\n\n---\n*Feel free to ask if you'd like an example integrating Flask routing with HTML templates (`render_template`) or database operations for your TY projects!*",
+      "timestamp": "2026-10-06T14:44:38.407Z"
+    }
+  ],
+  "auditLogs": [
+    {
+      "id": "AUD-1790224470982",
+      "userId": "ADMIN-01",
+      "userName": "System Administrator",
+      "userRole": "SUPER_ADMIN",
+      "action": "USER_LOGIN",
+      "details": "User ADMIN-01 logged in successfully as SUPER_ADMIN",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-09-24T04:34:30.982Z"
+    },
+    {
+      "id": "AUD-1790224578220",
+      "userId": "ADMIN-01",
+      "userName": "System Administrator",
+      "userRole": "SUPER_ADMIN",
+      "action": "USER_UPDATE",
+      "details": "Updated user details for STU-TY-01",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-09-24T04:36:18.220Z"
+    },
+    {
+      "id": "AUD-1790225840800",
+      "userId": "ADMIN-01",
+      "userName": "System Administrator",
+      "userRole": "SUPER_ADMIN",
+      "action": "USER_LOGIN",
+      "details": "User ADMIN-01 logged in successfully as SUPER_ADMIN",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-09-24T04:57:20.800Z"
+    },
+    {
+      "id": "AUD-1790225882004",
+      "userId": "ADMIN-01",
+      "userName": "System Administrator",
+      "userRole": "SUPER_ADMIN",
+      "action": "USER_UPDATE",
+      "details": "Updated user details for STU-TY-01",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-09-24T04:58:02.004Z"
+    },
+    {
+      "id": "AUD-1790225911298",
+      "userId": "ADMIN-01",
+      "userName": "System Administrator",
+      "userRole": "SUPER_ADMIN",
+      "action": "USER_LOGOUT",
+      "details": "User ADMIN-01 logged out",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-09-24T04:58:31.298Z"
+    },
+    {
+      "id": "AUD-1790225954318",
+      "userId": "STU-TY-01",
+      "userName": "Ved Jore",
+      "userRole": "STUDENT",
+      "action": "USER_LOGIN",
+      "details": "User STU-TY-01 logged in successfully as STUDENT",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-09-24T04:59:14.318Z"
+    },
+    {
+      "id": "AUD-1790226028024",
+      "userId": "STU-TY-01",
+      "userName": "Ved Jore",
+      "userRole": "STUDENT",
+      "action": "USER_LOGOUT",
+      "details": "User STU-TY-01 logged out",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-09-24T05:00:28.024Z"
+    },
+    {
+      "id": "AUD-1790226052915",
+      "userId": "STU-TY-01",
+      "userName": "Ved Jore",
+      "userRole": "STUDENT",
+      "action": "USER_LOGIN",
+      "details": "User STU-TY-01 logged in successfully as STUDENT",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-09-24T05:00:52.915Z"
+    },
+    {
+      "id": "AUD-1790226071666",
+      "userId": "STU-TY-01",
+      "userName": "Ved Jore",
+      "userRole": "STUDENT",
+      "action": "USER_LOGOUT",
+      "details": "User STU-TY-01 logged out",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-09-24T05:01:11.666Z"
+    },
+    {
+      "id": "AUD-1790226291145",
+      "userId": "ADMIN-01",
+      "userName": "System Administrator",
+      "userRole": "SUPER_ADMIN",
+      "action": "USER_LOGIN",
+      "details": "User ADMIN-01 logged in successfully as SUPER_ADMIN",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-09-24T05:04:51.145Z"
+    },
+    {
+      "id": "AUD-1790226441195",
+      "userId": "ADMIN-01",
+      "userName": "System Administrator",
+      "userRole": "SUPER_ADMIN",
+      "action": "USER_UPDATE",
+      "details": "Updated user details for PRN-01",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-09-24T05:07:21.196Z"
+    },
+    {
+      "id": "AUD-1790226471926",
+      "userId": "ADMIN-01",
+      "userName": "System Administrator",
+      "userRole": "SUPER_ADMIN",
+      "action": "USER_LOGOUT",
+      "details": "User ADMIN-01 logged out",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-09-24T05:07:51.926Z"
+    },
+    {
+      "id": "AUD-1790226521746",
+      "userId": "PRN-01",
+      "userName": "Mr Mahendra Rajput",
+      "userRole": "PRINCIPAL",
+      "action": "USER_LOGIN",
+      "details": "User PRN-01 logged in successfully as PRINCIPAL",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-09-24T05:08:41.746Z"
+    },
+    {
+      "id": "AUD-1790226719020",
+      "userId": "PRN-01",
+      "userName": "Mr Mahendra Rajput",
+      "userRole": "PRINCIPAL",
+      "action": "USER_LOGOUT",
+      "details": "User PRN-01 logged out",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-09-24T05:11:59.020Z"
+    },
+    {
+      "id": "AUD-1790227266297",
+      "userId": "ADMIN-01",
+      "userName": "System Administrator",
+      "userRole": "SUPER_ADMIN",
+      "action": "USER_LOGIN",
+      "details": "User ADMIN-01 logged in successfully as SUPER_ADMIN",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-09-24T05:21:06.297Z"
+    },
+    {
+      "id": "AUD-1790227320520",
+      "userId": "ADMIN-01",
+      "userName": "System Administrator",
+      "userRole": "SUPER_ADMIN",
+      "action": "USER_UPDATE",
+      "details": "Updated user details for PRN-01",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-09-24T05:22:00.520Z"
+    },
+    {
+      "id": "AUD-1790227327573",
+      "userId": "ADMIN-01",
+      "userName": "System Administrator",
+      "userRole": "SUPER_ADMIN",
+      "action": "USER_LOGOUT",
+      "details": "User ADMIN-01 logged out",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-09-24T05:22:07.573Z"
+    },
+    {
+      "id": "AUD-1790227381771",
+      "userId": "PRN-01",
+      "userName": "Mr Mahendra Rajput",
+      "userRole": "PRINCIPAL",
+      "action": "USER_LOGIN",
+      "details": "User PRN-01 logged in successfully as PRINCIPAL",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-09-24T05:23:01.771Z"
+    },
+    {
+      "id": "AUD-1790227407242",
+      "userId": "PRN-01",
+      "userName": "Mr Mahendra Rajput",
+      "userRole": "PRINCIPAL",
+      "action": "USER_LOGOUT",
+      "details": "User PRN-01 logged out",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-09-24T05:23:27.242Z"
+    },
+    {
+      "id": "AUD-1790227435631",
+      "userId": "STU-TY-01",
+      "userName": "Ved Jore",
+      "userRole": "STUDENT",
+      "action": "USER_LOGIN",
+      "details": "User STU-TY-01 logged in successfully as STUDENT",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-09-24T05:23:55.631Z"
+    },
+    {
+      "id": "AUD-1790227476477",
+      "userId": "STU-TY-01",
+      "userName": "Ved Jore",
+      "userRole": "STUDENT",
+      "action": "USER_LOGOUT",
+      "details": "User STU-TY-01 logged out",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-09-24T05:24:36.477Z"
+    },
+    {
+      "id": "AUD-1790497677925",
+      "userId": "STU-TY-01",
+      "userName": "Ved Jore",
+      "userRole": "STUDENT",
+      "action": "USER_LOGIN",
+      "details": "User STU-TY-01 logged in successfully as STUDENT",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-09-27T08:27:57.925Z"
+    },
+    {
+      "id": "AUD-1790497681861",
+      "userId": "PRN-01",
+      "userName": "Mr Mahendra Rajput",
+      "userRole": "PRINCIPAL",
+      "action": "USER_LOGIN",
+      "details": "User PRN-01 logged in successfully as PRINCIPAL",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-09-27T08:28:01.861Z"
+    },
+    {
+      "id": "AUD-1790497692805",
+      "userId": "ADMIN-01",
+      "userName": "System Administrator",
+      "userRole": "SUPER_ADMIN",
+      "action": "USER_LOGIN",
+      "details": "User ADMIN-01 logged in successfully as SUPER_ADMIN",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-09-27T08:28:12.805Z"
+    },
+    {
+      "id": "AUD-1790497693093",
+      "userId": "TCH-01",
+      "userName": "Prof. Snehal Deshmukh",
+      "userRole": "TEACHER",
+      "action": "USER_LOGIN",
+      "details": "User TCH-01 logged in successfully as TEACHER",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-09-27T08:28:13.093Z"
+    },
+    {
+      "id": "AUD-1790497986760",
+      "userId": "ADMIN-01",
+      "userName": "System Administrator",
+      "userRole": "SUPER_ADMIN",
+      "action": "USER_LOGIN",
+      "details": "User ADMIN-01 logged in successfully as SUPER_ADMIN",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-09-27T08:33:06.760Z"
+    },
+    {
+      "id": "AUD-1790498172792",
+      "userId": "ADMIN-01",
+      "userName": "System Administrator",
+      "userRole": "SUPER_ADMIN",
+      "action": "USER_LOGOUT",
+      "details": "User ADMIN-01 logged out",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-09-27T08:36:12.792Z"
+    },
+    {
+      "id": "AUD-1791294251803",
+      "userId": "STU-TY-01",
+      "userName": "Ved Jore",
+      "userRole": "STUDENT",
+      "action": "USER_LOGIN",
+      "details": "User STU-TY-01 logged in successfully as STUDENT",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-10-06T13:44:11.804Z"
+    },
+    {
+      "id": "AUD-1791294560838",
+      "userId": "ADMIN-TEST",
+      "userName": "Super Administrator",
+      "userRole": "SUPER_ADMIN",
+      "action": "SYLLABUS_UPLOAD",
+      "details": "Uploaded official syllabus PDF for FY B.Sc. IT (FY): FY.B.Sc. (IT) Official Syllabus Sample.pdf (2 pages, 1.1 KB)",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-10-06T13:49:20.838Z"
+    },
+    {
+      "id": "AUD-1791294560931",
+      "userId": "ADMIN-TEST",
+      "userName": "Super Administrator",
+      "userRole": "SUPER_ADMIN",
+      "action": "SYLLABUS_DELETE",
+      "details": "Deleted official syllabus PDF: Official F.Y. B.Sc. (Information Technology) SPPU Syllabus (FY.B.Sc. (IT) Official Syllabus Sample.pdf) for FY B.Sc. IT",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-10-06T13:49:20.931Z"
+    },
+    {
+      "id": "AUD-1791294949327",
+      "userId": "STU-TY-01",
+      "userName": "Ved Jore",
+      "userRole": "STUDENT",
+      "action": "USER_LOGOUT",
+      "details": "User STU-TY-01 logged out",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-10-06T13:55:49.327Z"
+    },
+    {
+      "id": "AUD-1791294961432",
+      "userId": "PRN-01",
+      "userName": "Mr Mahendra Rajput",
+      "userRole": "PRINCIPAL",
+      "action": "USER_LOGIN",
+      "details": "User PRN-01 logged in successfully as PRINCIPAL",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-10-06T13:56:01.432Z"
+    },
+    {
+      "id": "AUD-1791295112249",
+      "userId": "PRN-01",
+      "userName": "Mr Mahendra Rajput",
+      "userRole": "PRINCIPAL",
+      "action": "USER_LOGOUT",
+      "details": "User PRN-01 logged out",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-10-06T13:58:32.249Z"
+    },
+    {
+      "id": "AUD-1791295178928",
+      "userId": "ADMIN-01",
+      "userName": "System Administrator",
+      "userRole": "SUPER_ADMIN",
+      "action": "USER_LOGIN",
+      "details": "User ADMIN-01 logged in successfully as SUPER_ADMIN",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-10-06T13:59:38.928Z"
+    },
+    {
+      "id": "AUD-1791295280223",
+      "userId": "ADMIN-01",
+      "userName": "System Administrator",
+      "userRole": "SUPER_ADMIN",
+      "action": "SYLLABUS_DELETE",
+      "details": "Deleted official syllabus PDF: Official S.Y. B.Sc. (Information Technology) (NEP) Syllabus (S.Y.B.Sc. (Information Technology) (NEP) Ac Year 2025-26_14102025.pdf) for SY B.Sc. IT",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-10-06T14:01:20.223Z"
+    },
+    {
+      "id": "AUD-1791295286068",
+      "userId": "ADMIN-01",
+      "userName": "System Administrator",
+      "userRole": "SUPER_ADMIN",
+      "action": "SYLLABUS_DELETE",
+      "details": "Deleted official syllabus PDF: Official T.Y. B.Sc. (Information Technology) SPPU Syllabus (T.Y.B.Sc. (Information Technology).pdf) for TY B.Sc. IT",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-10-06T14:01:26.068Z"
+    },
+    {
+      "id": "AUD-1791295311528",
+      "userId": "ADMIN-01",
+      "userName": "System Administrator",
+      "userRole": "SUPER_ADMIN",
+      "action": "SYLLABUS_UPLOAD",
+      "details": "Uploaded official syllabus PDF for SY B.Sc. IT (SY): S.Y.B.Sc. (Information Technology) (NEP) Ac Year 2025-26_14102025.pdf (67 pages, 971.1 KB)",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-10-06T14:01:51.528Z"
+    },
+    {
+      "id": "AUD-1791295475445",
+      "userId": "ADMIN-01",
+      "userName": "System Administrator",
+      "userRole": "SUPER_ADMIN",
+      "action": "SYLLABUS_UPLOAD",
+      "details": "Uploaded official syllabus PDF for TY B.Sc. IT (TY): T.Y.B.Sc. (Information Technology).pdf (67 pages, 1.44 MB)",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-10-06T14:04:35.445Z"
+    },
+    {
+      "id": "AUD-1791296849383",
+      "userId": "ADMIN-01",
+      "userName": "System Administrator",
+      "userRole": "SUPER_ADMIN",
+      "action": "USER_UPDATE",
+      "details": "Updated user details for STU-TY-01",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-10-06T14:27:29.383Z"
+    },
+    {
+      "id": "AUD-1791296908025",
+      "userId": "ADMIN-01",
+      "userName": "System Administrator",
+      "userRole": "SUPER_ADMIN",
+      "action": "USER_LOGOUT",
+      "details": "User ADMIN-01 logged out",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-10-06T14:28:28.025Z"
+    },
+    {
+      "id": "AUD-1791296919522",
+      "userId": "STU-TY-01",
+      "userName": "Ved Jore",
+      "userRole": "STUDENT",
+      "action": "USER_LOGIN",
+      "details": "User STU-TY-01 logged in successfully as STUDENT",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-10-06T14:28:39.522Z"
+    },
+    {
+      "id": "AUD-1791296939564",
+      "userId": "STU-TY-01",
+      "userName": "Ved Jore",
+      "userRole": "STUDENT",
+      "action": "USER_LOGOUT",
+      "details": "User STU-TY-01 logged out",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-10-06T14:28:59.564Z"
+    },
+    {
+      "id": "AUD-1791296944873",
+      "userId": "ADMIN-01",
+      "userName": "System Administrator",
+      "userRole": "SUPER_ADMIN",
+      "action": "USER_LOGIN",
+      "details": "User ADMIN-01 logged in successfully as SUPER_ADMIN",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-10-06T14:29:04.873Z"
+    },
+    {
+      "id": "AUD-1791296967922",
+      "userId": "ADMIN-01",
+      "userName": "System Administrator",
+      "userRole": "SUPER_ADMIN",
+      "action": "USER_LOGOUT",
+      "details": "User ADMIN-01 logged out",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-10-06T14:29:27.922Z"
+    },
+    {
+      "id": "AUD-1791296977191",
+      "userId": "STU-TY-01",
+      "userName": "Ved Jore",
+      "userRole": "STUDENT",
+      "action": "USER_LOGIN",
+      "details": "User STU-TY-01 logged in successfully as STUDENT",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-10-06T14:29:37.191Z"
+    },
+    {
+      "id": "AUD-1791297005890",
+      "userId": "STU-TY-01",
+      "userName": "Ved Jore",
+      "userRole": "STUDENT",
+      "action": "USER_LOGOUT",
+      "details": "User STU-TY-01 logged out",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-10-06T14:30:05.890Z"
+    },
+    {
+      "id": "AUD-1791297011063",
+      "userId": "ADMIN-01",
+      "userName": "System Administrator",
+      "userRole": "SUPER_ADMIN",
+      "action": "USER_LOGIN",
+      "details": "User ADMIN-01 logged in successfully as SUPER_ADMIN",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-10-06T14:30:11.063Z"
+    },
+    {
+      "id": "AUD-1791297032591",
+      "userId": "ADMIN-01",
+      "userName": "System Administrator",
+      "userRole": "SUPER_ADMIN",
+      "action": "SETTINGS_UPDATE",
+      "details": "Updated college system settings & parameters.",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-10-06T14:30:32.591Z"
+    },
+    {
+      "id": "AUD-1791297047812",
+      "userId": "ADMIN-01",
+      "userName": "System Administrator",
+      "userRole": "SUPER_ADMIN",
+      "action": "USER_LOGOUT",
+      "details": "User ADMIN-01 logged out",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-10-06T14:30:47.812Z"
+    },
+    {
+      "id": "AUD-1791297062202",
+      "userId": "STU-TY-01",
+      "userName": "Ved Jore",
+      "userRole": "STUDENT",
+      "action": "USER_LOGIN",
+      "details": "User STU-TY-01 logged in successfully as STUDENT",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-10-06T14:31:02.202Z"
+    },
+    {
+      "id": "AUD-1791378897334",
+      "userId": "ADMIN-01",
+      "userName": "System Administrator",
+      "userRole": "SUPER_ADMIN",
+      "action": "USER_LOGOUT",
+      "details": "User ADMIN-01 logged out",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-10-07T13:14:57.334Z"
+    },
+    {
+      "id": "AUD-1791378918473",
+      "userId": "PRN-01",
+      "userName": "Mr Mahendra Rajput",
+      "userRole": "PRINCIPAL",
+      "action": "USER_LOGIN",
+      "details": "User PRN-01 logged in successfully as PRINCIPAL",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-10-07T13:15:18.473Z"
+    },
+    {
+      "id": "AUD-1791378970870",
+      "userId": "PRN-01",
+      "userName": "Mr Mahendra Rajput",
+      "userRole": "PRINCIPAL",
+      "action": "USER_LOGOUT",
+      "details": "User PRN-01 logged out",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-10-07T13:16:10.870Z"
+    },
+    {
+      "id": "AUD-1791379925550",
+      "userId": "ADMIN-01",
+      "userName": "System Administrator",
+      "userRole": "SUPER_ADMIN",
+      "action": "USER_LOGIN",
+      "details": "User ADMIN-01 logged in successfully as SUPER_ADMIN",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-10-07T13:32:05.550Z"
+    },
+    {
+      "id": "AUD-1791379953305",
+      "userId": "ADMIN-01",
+      "userName": "System Administrator",
+      "userRole": "SUPER_ADMIN",
+      "action": "SYLLABUS_DELETE",
+      "details": "Deleted official syllabus PDF: Official F.Y. B.Sc. (Information Technology) Syllabus (Sem I & II) (FY_BScIT_Syllabus_Revised.pdf) for FY B.Sc. IT",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-10-07T13:32:33.305Z"
+    },
+    {
+      "id": "AUD-1791380499375",
+      "userId": "ADMIN-01",
+      "userName": "System Administrator",
+      "userRole": "SUPER_ADMIN",
+      "action": "SYLLABUS_DELETE",
+      "details": "Deleted official syllabus PDF: Official S.Y. B.Sc. (Information Technology) Syllabus (Sem III & IV) (SY_BScIT_Syllabus_Revised.pdf) for SY B.Sc. IT",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-10-07T13:41:39.375Z"
+    },
+    {
+      "id": "AUD-1791380515770",
+      "userId": "ADMIN-01",
+      "userName": "System Administrator",
+      "userRole": "SUPER_ADMIN",
+      "action": "SYLLABUS_DELETE",
+      "details": "Deleted official syllabus PDF: Official T.Y. B.Sc. (Information Technology) Syllabus (Sem V & VI) (TY_BScIT_Syllabus_Revised.pdf) for TY B.Sc. IT",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-10-07T13:41:55.770Z"
+    },
+    {
+      "id": "AUD-1791380531282",
+      "userId": "ADMIN-01",
+      "userName": "System Administrator",
+      "userRole": "SUPER_ADMIN",
+      "action": "SYLLABUS_UPLOAD",
+      "details": "Uploaded official syllabus PDF for SY B.Sc. IT (SY): S.Y.B.Sc. (Information Technology) (NEP) Ac Year 2025-26_14102025.pdf (67 pages, 971.1 KB)",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-10-07T13:42:11.282Z"
+    },
+    {
+      "id": "AUD-1791380549278",
+      "userId": "ADMIN-01",
+      "userName": "System Administrator",
+      "userRole": "SUPER_ADMIN",
+      "action": "SYLLABUS_UPLOAD",
+      "details": "Uploaded official syllabus PDF for TY B.Sc. IT (TY): T.Y.B.Sc. (Information Technology).pdf (67 pages, 1.44 MB)",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-10-07T13:42:29.278Z"
+    },
+    {
+      "id": "AUD-1791380673250",
+      "userId": "ADMIN-01",
+      "userName": "System Administrator",
+      "userRole": "SUPER_ADMIN",
+      "action": "USER_LOGOUT",
+      "details": "User ADMIN-01 logged out",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-10-07T13:44:33.250Z"
+    },
+    {
+      "id": "AUD-1791380682300",
+      "userId": "PRN-01",
+      "userName": "Mr Mahendra Rajput",
+      "userRole": "PRINCIPAL",
+      "action": "USER_LOGIN",
+      "details": "User PRN-01 logged in successfully as PRINCIPAL",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-10-07T13:44:42.300Z"
+    },
+    {
+      "id": "AUD-1791380788862",
+      "userId": "PRN-01",
+      "userName": "Mr Mahendra Rajput",
+      "userRole": "PRINCIPAL",
+      "action": "NOTICE_PUBLISH",
+      "details": "Published notice \"Divali vacation\" to target audience ALL (7 emails triggered)",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-10-07T13:46:28.862Z"
+    },
+    {
+      "id": "AUD-1791380803263",
+      "userId": "PRN-01",
+      "userName": "Mr Mahendra Rajput",
+      "userRole": "PRINCIPAL",
+      "action": "NOTICE_DELETE",
+      "details": "Deleted college notice circular (ID: NOT-002)",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-10-07T13:46:43.263Z"
+    },
+    {
+      "id": "AUD-1791380815751",
+      "userId": "PRN-01",
+      "userName": "Mr Mahendra Rajput",
+      "userRole": "PRINCIPAL",
+      "action": "USER_LOGOUT",
+      "details": "User PRN-01 logged out",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-10-07T13:46:55.751Z"
+    },
+    {
+      "id": "AUD-1791380822177",
+      "userId": "STU-TY-01",
+      "userName": "Ved Jore",
+      "userRole": "STUDENT",
+      "action": "USER_LOGIN",
+      "details": "User STU-TY-01 logged in successfully as STUDENT",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-10-07T13:47:02.177Z"
+    },
+    {
+      "id": "AUD-1791380848941",
+      "userId": "STU-TY-01",
+      "userName": "Ved Jore",
+      "userRole": "STUDENT",
+      "action": "USER_LOGOUT",
+      "details": "User STU-TY-01 logged out",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-10-07T13:47:28.941Z"
+    },
+    {
+      "id": "AUD-1791380860662",
+      "userId": "STU-TY-01",
+      "userName": "Ved Jore",
+      "userRole": "STUDENT",
+      "action": "USER_LOGIN",
+      "details": "User STU-TY-01 logged in successfully as STUDENT",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-10-07T13:47:40.662Z"
+    },
+    {
+      "id": "AUD-1791382812364",
+      "userId": "STU-TY-01",
+      "userName": "Ved Jore",
+      "userRole": "STUDENT",
+      "action": "USER_LOGOUT",
+      "details": "User STU-TY-01 logged out",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-10-07T14:20:12.364Z"
+    },
+    {
+      "id": "AUD-1791382819512",
+      "userId": "ADMIN-01",
+      "userName": "System Administrator",
+      "userRole": "SUPER_ADMIN",
+      "action": "USER_LOGIN",
+      "details": "User ADMIN-01 logged in successfully as SUPER_ADMIN",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-10-07T14:20:19.512Z"
+    },
+    {
+      "id": "AUD-1791382880790",
+      "userId": "ADMIN-01",
+      "userName": "System Administrator",
+      "userRole": "SUPER_ADMIN",
+      "action": "SYLLABUS_UPLOAD",
+      "details": "Uploaded official syllabus PDF for FY B.Sc. IT (FY): F.Y.B.Sc. (Information Technology)_15102025.pdf (49 pages, 819.5 KB)",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-10-07T14:21:20.790Z"
+    },
+    {
+      "id": "AUD-1791383407470",
+      "userId": "ADMIN-01",
+      "userName": "System Administrator",
+      "userRole": "SUPER_ADMIN",
+      "action": "USER_LOGOUT",
+      "details": "User ADMIN-01 logged out",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-10-07T14:30:07.470Z"
+    },
+    {
+      "id": "AUD-1791383863755",
+      "userId": "ADMIN-01",
+      "userName": "System Administrator",
+      "userRole": "SUPER_ADMIN",
+      "action": "USER_LOGIN",
+      "details": "User ADMIN-01 logged in successfully as SUPER_ADMIN",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-10-07T14:37:43.755Z"
+    },
+    {
+      "id": "AUD-1791384296763",
+      "userId": "STU-TY-01",
+      "userName": "Ved Jore",
+      "userRole": "STUDENT",
+      "action": "USER_LOGIN",
+      "details": "User STU-TY-01 logged in successfully as STUDENT",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-10-07T14:44:56.763Z"
+    },
+    {
+      "id": "AUD-1791384297042",
+      "userId": "ADMIN-01",
+      "userName": "System Administrator",
+      "userRole": "SUPER_ADMIN",
+      "action": "USER_LOGIN",
+      "details": "User ADMIN-01 logged in successfully as SUPER_ADMIN",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-10-07T14:44:57.042Z"
+    },
+    {
+      "id": "AUD-1797261655264",
+      "userId": "PRINCIPAL.JES.BSCIT",
+      "userName": "Mr Mahendra Rajput",
+      "userRole": "PRINCIPAL",
+      "action": "USER_LOGOUT",
+      "details": "User PRINCIPAL.JES.BSCIT logged out",
+      "ipAddress": "127.0.0.1",
+      "timestamp": "2026-12-14T15:20:55.264Z"
+    }
+  ],
+  "emailLogs": []
+}
